@@ -19,8 +19,8 @@ Owner: HyperPacket
 
 from fastapi import FastAPI
 
-from backend.app.api.routes_chat import router as chat_router
-from backend.app.api.routes_meetings import router as meetings_router
+from app.api.routes_chat import router as chat_router
+from app.api.routes_meetings import router as meetings_router
 
 
 def create_app() -> FastAPI:

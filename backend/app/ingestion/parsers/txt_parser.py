@@ -16,7 +16,7 @@ Depends on: base.py
 Owner: ranoomalkaabneh-ui
 """
 
-from backend.app.ingestion.parsers.base import ParsedTranscript
+from app.ingestion.parsers.base import ParsedTranscript
 
 
 class TxtParser:

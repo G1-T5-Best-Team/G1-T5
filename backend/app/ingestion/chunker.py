@@ -19,7 +19,7 @@ Depends on: parsers/base.py
 Owner: ranoomalkaabneh-ui
 """
 
-from backend.app.ingestion.parsers.base import Chunk, ParsedTranscript
+from app.ingestion.parsers.base import Chunk, ParsedTranscript
 
 MAX_CHUNK_TOKENS: int = 400
 OVERLAP_UTTERANCES: int = 1

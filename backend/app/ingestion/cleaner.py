@@ -18,7 +18,7 @@ Depends on: parsers/base.py
 Owner: ranoomalkaabneh-ui
 """
 
-from backend.app.ingestion.parsers.base import ParsedTranscript
+from app.ingestion.parsers.base import ParsedTranscript
 
 FILLER_PATTERNS: tuple[str, ...] = ("um", "uh", "yeah", "okay", "ok", "mm-hmm")
 

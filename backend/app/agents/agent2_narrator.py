@@ -21,7 +21,7 @@ Owner: RahafALmanaseer
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from backend.app.rag.retriever import RetrievedChunk
+from app.rag.retriever import RetrievedChunk
 
 
 @dataclass(frozen=True)
