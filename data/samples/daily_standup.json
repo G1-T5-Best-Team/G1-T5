@@ -1,0 +1,77 @@
+{
+  "title": "Engineering Standup - July 9",
+  "date": "2026-07-09",
+  "speakers": ["Alice", "Bob", "Charlie"],
+  "utterances": [
+    {
+      "speaker": "Alice",
+      "timestamp": "09:00",
+      "text": "Good morning team. Let's do our daily standup. Bob, what did you work on yesterday?"
+    },
+    {
+      "speaker": "Bob",
+      "timestamp": "09:02",
+      "text": "Hi Alice. I finished the user authentication module. It's in PR review now."
+    },
+    {
+      "speaker": "Alice",
+      "timestamp": "09:05",
+      "text": "Great. Any blockers?"
+    },
+    {
+      "speaker": "Bob",
+      "timestamp": "09:07",
+      "text": "No blockers. Waiting for code review feedback from Charlie."
+    },
+    {
+      "speaker": "Charlie",
+      "timestamp": "09:10",
+      "text": "I'll review it this morning. I was working on the API pagination feature yesterday."
+    },
+    {
+      "speaker": "Alice",
+      "timestamp": "09:12",
+      "text": "How's that coming along?"
+    },
+    {
+      "speaker": "Charlie",
+      "timestamp": "09:15",
+      "text": "About 80% done. Should have it ready for testing by EOD today."
+    },
+    {
+      "speaker": "Alice",
+      "timestamp": "09:17",
+      "text": "Excellent. Any bugs or issues?"
+    },
+    {
+      "speaker": "Charlie",
+      "timestamp": "09:20",
+      "text": "One edge case with large datasets, but I'm working on optimization."
+    },
+    {
+      "speaker": "Alice",
+      "timestamp": "09:22",
+      "text": "Document it in the issue. I worked on the database migration scripts. That's merged now."
+    },
+    {
+      "speaker": "Bob",
+      "timestamp": "09:25",
+      "text": "Nice. When should we deploy?"
+    },
+    {
+      "speaker": "Alice",
+      "timestamp": "09:27",
+      "text": "Tomorrow morning, 10am UTC. Everyone test your changes in staging today."
+    },
+    {
+      "speaker": "Charlie",
+      "timestamp": "09:30",
+      "text": "Will do. Anything else?"
+    },
+    {
+      "speaker": "Alice",
+      "timestamp": "09:32",
+      "text": "Team meeting at 2pm on security practices. See you all then."
+    }
+  ]
+}

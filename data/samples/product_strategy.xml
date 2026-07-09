@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<meeting>
+  <metadata>
+    <title>Product Strategy Sync</title>
+    <date>2026-07-03</date>
+    <attendees>
+      <attendee>Sarah</attendee>
+      <attendee>Mike</attendee>
+      <attendee>Lisa</attendee>
+    </attendees>
+  </metadata>
+  <transcript>
+    <utterance speaker="Sarah" timestamp="14:00">Good afternoon everyone. Let's discuss our product strategy for the next quarter.</utterance>
+    <utterance speaker="Mike" timestamp="14:05">Thanks for setting this up Sarah. What are the main topics?</utterance>
+    <utterance speaker="Sarah" timestamp="14:10">Three things: market positioning, feature prioritization, and competitive analysis.</utterance>
+    <utterance speaker="Lisa" timestamp="14:15">Market positioning first. Where do we stand?</utterance>
+    <utterance speaker="Sarah" timestamp="14:20">We're in a strong position. Market share is up 15% YoY. We're the third largest player in our segment.</utterance>
+    <utterance speaker="Mike" timestamp="14:25">What about customer satisfaction?</utterance>
+    <utterance speaker="Sarah" timestamp="14:30">NPS is 72, which is excellent. But we have work to do on onboarding experience.</utterance>
+    <utterance speaker="Lisa" timestamp="14:35">On features, what should we prioritize?</utterance>
+    <utterance speaker="Sarah" timestamp="14:40">Three priorities: improved analytics, better integrations, and mobile support.</utterance>
+    <utterance speaker="Mike" timestamp="14:45">Mobile support is critical. Many customers ask about it.</utterance>
+    <utterance speaker="Sarah" timestamp="14:50">Exactly. Mobile could unlock a new customer segment.</utterance>
+    <utterance speaker="Lisa" timestamp="14:55">Timeline and resources?</utterance>
+    <utterance speaker="Sarah" timestamp="15:00">6 months for MVP. Need 3 engineers full-time, 1 designer.</utterance>
+    <utterance speaker="Mike" timestamp="15:05">That's reasonable. Competitive landscape?</utterance>
+    <utterance speaker="Sarah" timestamp="15:10">Two main competitors launching similar features. We need to move fast.</utterance>
+    <utterance speaker="Lisa" timestamp="15:15">Agreed. Any questions from the team?</utterance>
+    <utterance speaker="Mike" timestamp="15:20">Budget allocation?</utterance>
+    <utterance speaker="Sarah" timestamp="15:25">50% to core features, 30% to infrastructure, 20% to R&amp;D.</utterance>
+    <utterance speaker="Lisa" timestamp="15:30">Sounds solid. Next meeting in two weeks?</utterance>
+    <utterance speaker="Sarah" timestamp="15:35">Yes, same time. Thanks everyone.</utterance>
+  </transcript>
+</meeting>

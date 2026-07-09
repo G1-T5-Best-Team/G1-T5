@@ -1,0 +1,27 @@
+Speaker 1: Good morning everyone, thanks for joining the Q3 kickoff meeting.
+Speaker 2: Hi everyone, excited to discuss the roadmap.
+Speaker 1: Let's start with the business goals. We need to focus on three key areas.
+Speaker 2: What are those three areas?
+Speaker 1: First, we need to improve our API performance by 40%. Second, we want to launch the new dashboard UI.
+Speaker 3: And the third area?
+Speaker 1: Third is infrastructure stability. We've had some reliability issues.
+Speaker 2: Performance optimization makes sense. How are we measuring the 40% improvement?
+Speaker 1: We'll use response time benchmarks. Our baseline is 500ms average, we want to get to 300ms.
+Speaker 3: That's ambitious. What's the timeline?
+Speaker 1: We're targeting end of August. Resource-wise, we'll allocate 50% of backend team.
+Speaker 2: I can contribute frontend optimizations too, maybe 20% of my time.
+Speaker 3: I'll handle infrastructure. Need about 30% of my capacity.
+Speaker 1: Excellent. Let's also discuss the dashboard. Omar, what's your estimate?
+Speaker 2: Three weeks for the core components. Two more weeks for refinement.
+Speaker 1: That puts us at late August as well. Good alignment.
+Speaker 3: Any risks we should discuss?
+Speaker 1: The API optimization depends on the new caching layer, which adds complexity.
+Speaker 2: The dashboard might need more design iteration based on user feedback.
+Speaker 1: Good points. Let's document these as risks. Any other questions?
+Speaker 2: When do we review progress?
+Speaker 1: Bi-weekly sync every Monday at 10am. First checkpoint is July 15th.
+Speaker 3: Sounds good. I'll have infrastructure baseline ready by then.
+Speaker 1: Perfect. Let's wrap up. Everyone clear on their roles?
+Speaker 2: Yes, I'm good.
+Speaker 3: Confirmed.
+Speaker 1: Excellent. Let's make Q3 a success. See you Monday!

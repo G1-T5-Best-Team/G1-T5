@@ -37,9 +37,9 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    database_url: str = "postgresql+psycopg://app:app@localhost:5433/meetings"
+    database_url: str = "postgresql+psycopg://app:app@localhost:5432/meetings"
     ollama_host: str = "http://localhost:11434"
-    ollama_model: str = "gemma4:31b-cloud"
+    ollama_model: str = "qwen2.5:7b-instruct"
     embedding_model: str = "nomic-embed-text"
     top_k: int = 6
 
