@@ -1,0 +1,50 @@
+{
+  "session_id": 1,
+  "answer": "Resource allocation has been a key topic across meetings. The team consistently dedicates 40-45% to backend, 30-35% to frontend, and 20-25% to DevOps. This reflects our priority on core infrastructure while maintaining UI quality.",
+  "blocks": [
+    {
+      "type": "chart",
+      "title": "Resource Allocation Across Meetings",
+      "payload": {
+        "chart_type": "bar",
+        "x_label": "Resource Type",
+        "y_label": "Percentage",
+        "series": [
+          {
+            "name": "Meeting 1",
+            "points": [
+              { "x": "Backend", "y": 40 },
+              { "x": "Frontend", "y": 35 },
+              { "x": "DevOps", "y": 25 }
+            ]
+          },
+          {
+            "name": "Meeting 2",
+            "points": [
+              { "x": "Backend", "y": 45 },
+              { "x": "Frontend", "y": 30 },
+              { "x": "DevOps", "y": 25 }
+            ]
+          }
+        ]
+      },
+      "narration": "Resource allocation has been consistent across recent planning meetings.",
+      "citations": [
+        { "meeting_id": 1, "chunk_id": 5 },
+        { "meeting_id": 2, "chunk_id": 8 }
+      ]
+    }
+  ],
+  "citations": [
+    {
+      "meeting_id": 1,
+      "chunk_id": 5,
+      "excerpt": "Sara: We need to allocate resources carefully to ensure project success."
+    },
+    {
+      "meeting_id": 2,
+      "chunk_id": 8,
+      "excerpt": "Omar: The timeline is tight but achievable with proper resource distribution."
+    }
+  ]
+}

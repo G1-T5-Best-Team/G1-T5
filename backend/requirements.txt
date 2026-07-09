@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+alembic
+psycopg[binary]
+pgvector
+pydantic
+pydantic-settings
+python-multipart
+ollama
+httpx
+pytest
+ruff
+rank_bm25
