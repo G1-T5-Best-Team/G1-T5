@@ -14,15 +14,9 @@ Purpose:
 Owner: HyperPacket
 """
 
-import os
 from types import SimpleNamespace
 
-import pytest
-from sqlalchemy import create_engine, text
-from sqlalchemy.orm import sessionmaker
-
-from app.config import get_settings
-from app.db.models import Base, Meeting
+from app.db.models import Meeting
 from app.rag import embedder, retriever
 from app.rag.embedder import EMBEDDING_DIM
 
@@ -43,41 +37,6 @@ def _one_hot(axis: int) -> list[float]:
     vector = [0.0] * EMBEDDING_DIM
     vector[axis] = 1.0
     return vector
-
-
-@pytest.fixture()
-def pg_session():
-    """Yield a Session bound to a live pgvector DB, or skip if none is reachable.
-
-    Runs entirely inside a transaction that is rolled back on teardown, so no
-    test data persists.
-
-    Yields:
-        An open SQLAlchemy Session against Postgres+pgvector.
-    """
-    url = os.environ.get("TEST_DATABASE_URL", get_settings().database_url)
-    engine = create_engine(url)
-    try:
-        connection = engine.connect()
-    except Exception as exc:  # noqa: BLE001 — any driver/connect error means "no DB"
-        pytest.skip(f"No pgvector database reachable at {url}: {exc}")
-
-    transaction = connection.begin()
-    try:
-        connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-    except Exception as exc:  # noqa: BLE001 — server without pgvector is unusable here
-        transaction.rollback()
-        connection.close()
-        pytest.skip(f"pgvector extension unavailable: {exc}")
-
-    Base.metadata.create_all(bind=connection)
-    session = sessionmaker(bind=connection)()
-    try:
-        yield session
-    finally:
-        session.close()
-        transaction.rollback()  # undo everything, including CREATE TABLE
-        connection.close()
 
 
 def _seed_meeting(session, title: str) -> int:

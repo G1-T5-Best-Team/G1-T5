@@ -25,14 +25,14 @@ Depends on: sqlalchemy, pytest, app.db.models, app.ingestion
 Owner: HyperPacket
 """
 
-import json
-from datetime import datetime
+import os
 from typing import Any
 
 import pytest
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.config import get_settings
 from app.db.models import Base
 
 
@@ -328,3 +328,45 @@ def db_session() -> Session:
     # Rollback and close after test
     session.rollback()
     session.close()
+
+
+# ============================================================================
+# pgvector Database Fixture (real Postgres for RAG / service tests)
+# ============================================================================
+
+
+@pytest.fixture()
+def pg_session() -> Session:
+    """Yield a Session bound to a live pgvector DB, or skip if none is reachable.
+
+    Everything runs inside a transaction rolled back on teardown, so no test data
+    persists. Connects to TEST_DATABASE_URL, falling back to config.database_url.
+    RAG and service tests that touch the VECTOR column need this (pgvector cannot
+    run on the SQLite db_session fixture).
+
+    Yields:
+        An open SQLAlchemy Session against Postgres+pgvector.
+    """
+    url = os.environ.get("TEST_DATABASE_URL", get_settings().database_url)
+    engine = create_engine(url)
+    try:
+        connection = engine.connect()
+    except Exception as exc:  # noqa: BLE001 — any connect error means "no DB here"
+        pytest.skip(f"No pgvector database reachable at {url}: {exc}")
+
+    transaction = connection.begin()
+    try:
+        connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+    except Exception as exc:  # noqa: BLE001 — server without pgvector is unusable
+        transaction.rollback()
+        connection.close()
+        pytest.skip(f"pgvector extension unavailable: {exc}")
+
+    Base.metadata.create_all(bind=connection)
+    session = sessionmaker(bind=connection)()
+    try:
+        yield session
+    finally:
+        session.close()
+        transaction.rollback()  # undo everything, including CREATE TABLE
+        connection.close()
