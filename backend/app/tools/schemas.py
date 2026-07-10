@@ -1,3 +1,4 @@
+
 """
 schemas.py — the block envelope (frozen contract) + per-type payload models.
 
@@ -11,14 +12,18 @@ Purpose:
 Public interface:
     1. Citation            — meeting_id + chunk_id reference.
     2. Block (envelope)    — type, title, payload, narration, citations.
-    3. ChartPayload        — chart_type, x_label, y_label, series[].
-    4. TablePayload        — columns, rows.
-    5. MetricPayload       — value, unit, label, delta, delta_direction.
-    6. TimelinePayload     — events[].
-    7. HierarchyPayload    — root node (recursive).
-    8. TextPayload         — markdown string.
-    9. BlockType           — literal enum of the six types.
-    10. Payload            — Union of all six payload types.
+    3. ChartPoint          — one validated x/y chart point.
+    4. ChartSeries         — one named collection of chart points.
+    5. ChartPayload        — chart_type, x_label, y_label, series[].
+    6. TablePayload        — columns, rows.
+    7. MetricPayload       — value, unit, label, delta, delta_direction.
+    8. TimelineEvent       — time_hint, label, description.
+    9. TimelinePayload     — events[].
+    10. HierarchyNode      — recursive hierarchy node.
+    11. HierarchyPayload   — root node (recursive).
+    12. TextPayload        — markdown string.
+    13. BlockType          — literal enum of the six types.
+    14. Payload            — Union of all six payload types.
 
 Consumes:  raw dicts from LLM tool calls, HTTP JSON bodies
 Produces:  validated Pydantic models
@@ -30,9 +35,13 @@ Owners: envelope HyperPacket (frozen) · payloads HyperPacket/RahafALmanaseer
 (frozen — PR + team approval to change shapes)
 """
 
+import math
 from typing import Any, Literal, Union
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+
+MAX_HIERARCHY_DEPTH = 5
 
 
 # ============================================================================
@@ -57,6 +66,54 @@ class Citation(BaseModel):
 # ============================================================================
 
 
+class ChartPoint(BaseModel):
+    """One data point in a chart series.
+
+    Attributes:
+        x: Category, label, timestamp, or numeric x-axis value.
+        y: Finite and non-negative numeric y-axis value.
+    """
+
+    x: Union[str, int, float]
+    y: Union[int, float]
+
+    @field_validator("y")
+    @classmethod
+    def validate_y_value(cls, value: int | float) -> int | float:
+        """Validate that the chart value is finite and non-negative.
+
+        Args:
+            value: The numeric y-axis value produced by Agent 1.
+
+        Returns:
+            The validated numeric value.
+
+        Raises:
+            ValueError: If the value is negative, NaN, or infinite.
+        """
+        numeric_value = float(value)
+
+        if not math.isfinite(numeric_value):
+            raise ValueError("y must be a finite number")
+
+        if numeric_value < 0:
+            raise ValueError("y must not be negative")
+
+        return value
+
+
+class ChartSeries(BaseModel):
+    """A named collection of chart data points.
+
+    Attributes:
+        name: Human-readable name of the data series.
+        points: One or more validated chart data points.
+    """
+
+    name: str
+    points: list[ChartPoint] = Field(min_length=1)
+
+
 class ChartPayload(BaseModel):
     """Data for a chart visualization.
 
@@ -71,10 +128,7 @@ class ChartPayload(BaseModel):
     chart_type: Literal["bar", "line", "pie", "scatter"]
     x_label: str
     y_label: str
-    series: list[dict[str, Any]] = Field(
-        ...,
-        description="Each: {name: str, points: [{x: number|str, y: number}, ...]}"
-    )
+    series: list[ChartSeries] = Field(min_length=1)
 
 
 class TablePayload(BaseModel):
@@ -87,6 +141,27 @@ class TablePayload(BaseModel):
 
     columns: list[str]
     rows: list[list[Any]]
+
+    @model_validator(mode="after")
+    def validate_row_lengths(self) -> "TablePayload":
+        """Ensure every row has the same number of cells as the columns.
+
+        Returns:
+            The validated table payload.
+
+        Raises:
+            ValueError: If a row length does not match the column count.
+        """
+        expected_length = len(self.columns)
+
+        for row_index, row in enumerate(self.rows):
+            if len(row) != expected_length:
+                raise ValueError(
+                    f"row {row_index} has {len(row)} cells; "
+                    f"expected {expected_length}"
+                )
+
+        return self
 
 
 class MetricPayload(BaseModel):
@@ -107,6 +182,20 @@ class MetricPayload(BaseModel):
     delta_direction: Union[Literal["up", "down", "flat"], None] = None
 
 
+class TimelineEvent(BaseModel):
+    """One event in a meeting timeline.
+
+    Attributes:
+        time_hint: Approximate or exact event time.
+        label: Short event label.
+        description: Human-readable event description.
+    """
+
+    time_hint: str
+    label: str
+    description: str
+
+
 class TimelinePayload(BaseModel):
     """Data for a timeline (sequence of events).
 
@@ -114,10 +203,7 @@ class TimelinePayload(BaseModel):
         events: List of timeline events, each with time_hint, label, description.
     """
 
-    events: list[dict[str, str]] = Field(
-        ...,
-        description="Each: {time_hint: str, label: str, description: str}"
-    )
+    events: list[TimelineEvent]
 
 
 class HierarchyNode(BaseModel):
@@ -129,7 +215,7 @@ class HierarchyNode(BaseModel):
     """
 
     label: str
-    children: list["HierarchyNode"] = []
+    children: list["HierarchyNode"] = Field(default_factory=list)
 
 
 HierarchyNode.model_rebuild()  # Enable recursive forward refs
@@ -143,6 +229,43 @@ class HierarchyPayload(BaseModel):
     """
 
     root: HierarchyNode
+
+    @model_validator(mode="after")
+    def validate_hierarchy_depth(self) -> "HierarchyPayload":
+        """Ensure the hierarchy does not exceed the maximum allowed depth.
+
+        Returns:
+            The validated hierarchy payload.
+
+        Raises:
+            ValueError: If the hierarchy contains more than five levels.
+        """
+        hierarchy_depth = self._calculate_depth(self.root)
+
+        if hierarchy_depth > MAX_HIERARCHY_DEPTH:
+            raise ValueError(
+                f"hierarchy depth must not exceed {MAX_HIERARCHY_DEPTH}"
+            )
+
+        return self
+
+    @staticmethod
+    def _calculate_depth(node: HierarchyNode) -> int:
+        """Calculate the maximum depth of a hierarchy branch.
+
+        Args:
+            node: The root node of the current hierarchy branch.
+
+        Returns:
+            The maximum depth, including the current node.
+        """
+        if not node.children:
+            return 1
+
+        return 1 + max(
+            HierarchyPayload._calculate_depth(child)
+            for child in node.children
+        )
 
 
 class TextPayload(BaseModel):
@@ -191,4 +314,5 @@ class Block(BaseModel):
     title: str
     payload: Payload
     narration: str
-    citations: list[Citation] = []
+    citations: list[Citation] = Field(default_factory=list)
+
