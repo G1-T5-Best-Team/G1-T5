@@ -187,10 +187,10 @@ def sample_transcript_json() -> ParsedTranscript:
 
 
 class ToolCall:
-    """A tool invocation by the LLM."""
+    """A tool invocation by the LLM (mirrors app.agents.llm_client.ToolCall)."""
 
-    def __init__(self, tool_name: str, arguments: dict[str, Any]):
-        self.tool_name = tool_name
+    def __init__(self, name: str, arguments: dict[str, Any]):
+        self.name = name
         self.arguments = arguments
 
 

@@ -2,28 +2,34 @@
 llm_client.py — thin Ollama wrapper: native tool calling + JSON-mode fallback.
 
 Purpose:
-    The only file that talks to Ollama for chat. Two modes so the LLM model can
+    The only file that talks to Ollama for chat. Three modes so the LLM model can
     be swapped freely: chat_with_tools for models with native tool calling,
-    chat_json as fallback for models without (e.g. Gemma — plan.md §7 risk 1).
-    FakeLLMClient in tests/conftest.py mirrors this interface; unit tests never
-    hit real Ollama.
+    chat_json as a fallback for models without it (e.g. Gemma), and chat_text for
+    Agent 2's plain narration. FakeLLMClient in tests/conftest.py mirrors this
+    interface; unit tests never hit real Ollama.
 
 Public interface:
     1. ToolCall                                     — one tool invocation the LLM requested.
-    2. LLMClient.chat_with_tools(system, messages, tools) -> list[ToolCall]
-    3. LLMClient.chat_json(system, messages, schema) -> dict
-    4. LLMClient.chat_text(system, messages) -> str  — plain completion (Agent 2).
+    2. LLMResponseError                             — raised on Ollama/parse failure.
+    3. LLMClient.chat_with_tools(system, messages, tools) -> list[ToolCall]
+    4. LLMClient.chat_json(system, messages, schema) -> dict
+    5. LLMClient.chat_text(system, messages) -> str  — plain completion (Agent 2).
 
 Consumes:  system prompt, message history, Ollama tool definitions
 Produces:  ToolCalls / parsed JSON dict / plain text
 Used by:   agents/agent1_analyst.py, agents/agent2_narrator.py, scripts/smoke_llm.py
-Depends on: config.py (OLLAMA_HOST, OLLAMA_MODEL), ollama
+Depends on: config.py (ollama_host, ollama_model), ollama
 
 Owner: HyperPacket
 """
 
+import json
 from dataclasses import dataclass
 from typing import Any
+
+import ollama
+
+from app.config import get_settings
 
 
 @dataclass(frozen=True)
@@ -39,8 +45,36 @@ class ToolCall:
     arguments: dict[str, Any]
 
 
+class LLMResponseError(Exception):
+    """Raised when Ollama errors or returns content that cannot be parsed."""
+
+
+def _build_messages(system: str, messages: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Prepend the system prompt to the chat history.
+
+    Args:
+        system: System prompt.
+        messages: Conversation history in Ollama message format.
+
+    Returns:
+        Messages with a leading {"role": "system", ...} entry.
+    """
+    return [{"role": "system", "content": system}, *messages]
+
+
 class LLMClient:
     """Ollama chat wrapper; the single LLM entry point for both agents."""
+
+    def __init__(self, model: str | None = None, host: str | None = None) -> None:
+        """Create a client bound to a model and host.
+
+        Args:
+            model: Ollama chat model; defaults to config.ollama_model.
+            host: Ollama base URL; defaults to config.ollama_host.
+        """
+        settings = get_settings()
+        self._model = model or settings.ollama_model
+        self._client = ollama.Client(host=host or settings.ollama_host)
 
     def chat_with_tools(
         self, system: str, messages: list[dict[str, str]], tools: list[dict[str, Any]]
@@ -49,13 +83,24 @@ class LLMClient:
 
         Args:
             system: System prompt (skill file + instructions).
-            messages: Chat history, OpenAI/Ollama message format.
+            messages: Chat history, Ollama message format.
             tools: Tool definitions from tools/registry.to_ollama_tools().
 
         Returns:
             The tool calls the model made (possibly empty).
+
+        Raises:
+            LLMResponseError: If Ollama returns an error.
         """
-        raise NotImplementedError
+        try:
+            response = self._client.chat(
+                model=self._model, messages=_build_messages(system, messages), tools=tools
+            )
+        except ollama.ResponseError as exc:
+            raise LLMResponseError(f"Ollama chat (tools) failed: {exc}") from exc
+
+        calls = response.message.tool_calls or []
+        return [ToolCall(name=call.function.name, arguments=dict(call.function.arguments)) for call in calls]
 
     def chat_json(
         self, system: str, messages: list[dict[str, str]], schema: dict[str, Any]
@@ -65,12 +110,28 @@ class LLMClient:
         Args:
             system: System prompt.
             messages: Chat history.
-            schema: JSON schema the response must satisfy.
+            schema: JSON schema the response must satisfy (passed to Ollama's
+                structured-output `format`; falls back to plain JSON mode if empty).
 
         Returns:
             The parsed JSON object.
+
+        Raises:
+            LLMResponseError: If Ollama errors or the reply is not valid JSON.
         """
-        raise NotImplementedError
+        try:
+            response = self._client.chat(
+                model=self._model,
+                messages=_build_messages(system, messages),
+                format=schema or "json",
+            )
+        except ollama.ResponseError as exc:
+            raise LLMResponseError(f"Ollama chat (json) failed: {exc}") from exc
+
+        try:
+            return json.loads(response.message.content or "")
+        except json.JSONDecodeError as exc:
+            raise LLMResponseError(f"Model did not return valid JSON: {exc}") from exc
 
     def chat_text(self, system: str, messages: list[dict[str, str]]) -> str:
         """Plain text completion (used by Agent 2 for narration/answers).
@@ -80,6 +141,15 @@ class LLMClient:
             messages: Chat history.
 
         Returns:
-            The model's text reply.
+            The model's text reply (empty string if the model returned no content).
+
+        Raises:
+            LLMResponseError: If Ollama returns an error.
         """
-        raise NotImplementedError
+        try:
+            response = self._client.chat(
+                model=self._model, messages=_build_messages(system, messages)
+            )
+        except ollama.ResponseError as exc:
+            raise LLMResponseError(f"Ollama chat (text) failed: {exc}") from exc
+        return response.message.content or ""
