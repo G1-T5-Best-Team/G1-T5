@@ -16,7 +16,6 @@ Depends on: app.db.models, app.config
 
 import logging
 from logging.config import fileConfig
-from pathlib import Path
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
