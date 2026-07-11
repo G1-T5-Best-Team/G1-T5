@@ -16,7 +16,12 @@ Depends on: base.py
 Owner: ranoomalkaabneh-ui
 """
 
-from app.ingestion.parsers.base import ParsedTranscript
+from app.ingestion.parsers.base import ParsedTranscript, ParseError
+from app.ingestion.parsers.txt_parser import TxtParser
+
+
+SOURCE_FORMAT = "md"
+DEFAULT_TITLE = "Untitled Transcript"
 
 
 class MdParser:
@@ -31,7 +36,7 @@ class MdParser:
         Returns:
             Whether this parser handles the file.
         """
-        raise NotImplementedError
+        return filename.lower().endswith(".md")
 
     def parse(self, raw: str) -> ParsedTranscript:
         """Parse .md content into a ParsedTranscript.
@@ -45,4 +50,58 @@ class MdParser:
         Raises:
             ParseError: If the content is malformed.
         """
-        raise NotImplementedError
+        if not raw or not raw.strip():
+            raise ParseError("MD transcript is empty.")
+       
+       
+        title = self._extract_title(raw)
+        cleaned_txt = self._remove_markdown(raw)
+
+        transcript = TxtParser().parse(cleaned_txt)
+
+        return ParsedTranscript(
+            title=title,
+            speakers=transcript.speakers,
+            utterances=transcript.utterances,
+            source_format=SOURCE_FORMAT,
+        )
+    
+    def _remove_markdown(self, raw: str) -> str:
+        """Remove markdown syntax from the raw content.
+
+        Args:
+            raw: Full text content of the file.
+        Returns:
+            Cleaned text without markdown syntax.
+        """
+        import re
+
+        # Remove markdown headers, bold, italics, links, and images
+        cleaned = re.sub(r'!\[.*?\]\(.*?\)', '', raw)  # Remove images
+        cleaned = re.sub(r'\[.*?\]\(.*?\)', '', cleaned)  # Remove links
+        cleaned = re.sub(r'[#*~`>]', '', cleaned)  # Remove headers, bold, italics, strikethrough, blockquotes
+        cleaned = re.sub(r'\n{2,}', '\n', cleaned)  # Replace multiple newlines with a single newline
+
+        return cleaned.strip()
+    
+    def _extract_title(self, raw: str) -> str:
+        """Extract the title from the raw content.
+
+        Args:
+            raw: Full text content of the file.
+        Returns:
+            The extracted title or DEFAULT_TITLE if not found.
+        """
+        import re
+
+        # Look for the first markdown header as the title
+        match = re.search(r'^\s*#\s*(.+)', raw, re.MULTILINE)
+        if match:
+            return match.group(1).strip()
+        return DEFAULT_TITLE
+    
+       
+       
+       
+       
+       

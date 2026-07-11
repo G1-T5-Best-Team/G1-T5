@@ -1,3 +1,4 @@
+
 """
 skill_loader.py — loads Agent 1's rulebook (skills/visualization_rules.md).
 
@@ -17,18 +18,34 @@ Depends on: stdlib only
 Owner: RahafALmanaseer
 """
 
+from functools import lru_cache
+from pathlib import Path
+
+
+SKILL_FILE_PATH = (
+    Path(__file__).resolve().parents[2]
+    / "skills"
+    / "visualization_rules.md"
+)
+
 
 class SkillFileNotFoundError(Exception):
     """Raised when skills/visualization_rules.md is missing."""
 
 
+@lru_cache(maxsize=1)
 def load() -> str:
-    """Return the skill file contents (read once, then cached).
+    """Return the skill file contents after reading it once.
 
     Returns:
-        The full markdown text.
+        The full markdown text from visualization_rules.md.
 
     Raises:
-        SkillFileNotFoundError: If the file does not exist.
+        SkillFileNotFoundError: If the skill file does not exist.
     """
-    raise NotImplementedError
+    try:
+        return SKILL_FILE_PATH.read_text(encoding="utf-8")
+    except FileNotFoundError as exc:
+        raise SkillFileNotFoundError(
+            f"Skill file not found: {SKILL_FILE_PATH}"
+        ) from exc

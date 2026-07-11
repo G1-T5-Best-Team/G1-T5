@@ -1,33 +1,46 @@
 """
-smoke_llm.py — manual smoke test: one real Ollama tool-call round trip.
+smoke_llm.py — manual end-to-end check: Ollama tool-calling + real Agent 1 runs.
 
 Purpose:
-    Proves the chosen OLLAMA_MODEL actually supports tool calling before any
-    agent code is written (plan.md §7 risk 1). Tries native tool calling first;
-    if the model returns no tool call, tries JSON mode (the llm_client
-    fallback path) so we know which mode Agent 1 must use.
-    Run manually with Ollama up:  backend/.venv/bin/python backend/scripts/smoke_llm.py
-    Never runs in unit tests (unit tests use FakeLLMClient).
+    A human-run smoke test (never part of the unit suite, which uses
+    FakeLLMClient). It (1) proves the configured OLLAMA_MODEL supports native
+    tool calling, falling back to JSON mode; then (2) runs Agent 1 for real
+    against a sample transcript in both dashboard and chat modes, printing the
+    block types it produced. Step 2 needs the teammate modules
+    (tools/registry, tools/builders, skill_loader) implemented; until then it
+    reports that they are not ready instead of crashing.
+
+    Run with Ollama up, from the repo root or backend/:
+        backend/.venv/bin/python backend/scripts/smoke_llm.py
 
 Public interface:
-    1. main() — runs both probes, prints a verdict, exits nonzero if neither works.
+    1. main() — runs the probes and the two Agent 1 calls; exit 1 if no LLM mode works.
 
-Consumes:  OLLAMA_HOST / OLLAMA_MODEL env vars (defaults match app.config)
-Produces:  stdout report + exit code (0 = at least one mode works)
+Consumes:  config (ollama_host/ollama_model), data/samples/*.txt
+Produces:  stdout report + exit code
 Used by:   humans (manual check)
-Depends on: ollama
+Depends on: ollama, app.agents.*, app.rag.retriever
 
 Owner: HyperPacket
 """
 
-import json
-import os
 import sys
+from pathlib import Path
 
 import ollama
 
-OLLAMA_HOST: str = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
-OLLAMA_MODEL: str = os.environ.get("OLLAMA_MODEL", "gemma4:31b-cloud")
+# Make `app` importable no matter the current working directory.
+_BACKEND_DIR = Path(__file__).resolve().parents[1]
+if str(_BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(_BACKEND_DIR))
+
+from app.agents import agent1_analyst  # noqa: E402
+from app.agents.llm_client import LLMClient  # noqa: E402
+from app.config import get_settings  # noqa: E402
+from app.rag.retriever import RetrievedChunk  # noqa: E402
+
+_SAMPLE_TRANSCRIPT: Path = _BACKEND_DIR.parent / "data" / "samples" / "q3_kickoff.txt"
+_CHAT_QUESTION: str = "What are the three key focus areas for Q3?"
 
 PROMPT: str = (
     "The kickoff meeting lasted 45 minutes, 10 minutes shorter than last week. "
@@ -52,19 +65,18 @@ METRIC_TOOL: dict = {
 }
 
 
-def probe_native_tools(client: ollama.Client) -> bool:
+def probe_native_tools(client: ollama.Client, model: str) -> bool:
     """Ask the model to call create_metric via native tool calling.
 
     Args:
         client: Connected Ollama client.
+        model: Chat model name.
 
     Returns:
-        True if the model returned a create_metric tool call with arguments.
+        True if the model returned a create_metric tool call.
     """
     response = client.chat(
-        model=OLLAMA_MODEL,
-        messages=[{"role": "user", "content": PROMPT}],
-        tools=[METRIC_TOOL],
+        model=model, messages=[{"role": "user", "content": PROMPT}], tools=[METRIC_TOOL]
     )
     calls = response.message.tool_calls or []
     for call in calls:
@@ -72,23 +84,25 @@ def probe_native_tools(client: ollama.Client) -> bool:
     return any(c.function.name == "create_metric" for c in calls)
 
 
-def probe_json_mode(client: ollama.Client) -> bool:
+def probe_json_mode(client: ollama.Client, model: str) -> bool:
     """Ask the model for a strict-JSON metric object (the fallback path).
 
     Args:
         client: Connected Ollama client.
+        model: Chat model name.
 
     Returns:
         True if the reply parses as JSON containing 'value' and 'label'.
     """
+    import json
+
     response = client.chat(
-        model=OLLAMA_MODEL,
+        model=model,
         messages=[
             {
                 "role": "user",
                 "content": PROMPT
-                + " Reply with ONLY a JSON object: "
-                + '{"value": number, "unit": string, "label": string}',
+                + ' Reply with ONLY a JSON object: {"value": number, "unit": string, "label": string}',
             }
         ],
         format="json",
@@ -101,24 +115,55 @@ def probe_json_mode(client: ollama.Client) -> bool:
     return "value" in obj and "label" in obj
 
 
+def _sample_chunks() -> list[RetrievedChunk]:
+    """Build RetrievedChunks from the sample transcript (one per non-empty line).
+
+    Returns:
+        A short list of RetrievedChunk for Agent 1 to reason over.
+    """
+    lines = [ln.strip() for ln in _SAMPLE_TRANSCRIPT.read_text().splitlines() if ln.strip()]
+    return [
+        RetrievedChunk(meeting_id=1, chunk_id=index, content=line, score=1.0)
+        for index, line in enumerate(lines)
+    ]
+
+
+def _run_agent1(mode: str, question: str | None) -> None:
+    """Run Agent 1 in one mode and print the block types it produced.
+
+    Args:
+        mode: "dashboard" or "chat".
+        question: User question (chat mode only).
+    """
+    chunks = _sample_chunks()
+    blocks = agent1_analyst.analyze(mode, chunks, question=question, client=LLMClient())
+    summary = ", ".join(f"{b.type}:{b.title}" for b in blocks) or "(no blocks)"
+    print(f"  agent1 [{mode}] produced {len(blocks)} block(s): {summary}")
+
+
 def main() -> None:
-    """Run both probes against real Ollama and print the verdict."""
-    print(f"model: {OLLAMA_MODEL} @ {OLLAMA_HOST}")
-    client = ollama.Client(host=OLLAMA_HOST)
+    """Run both probes and the two Agent 1 calls against real Ollama."""
+    settings = get_settings()
+    model, host = settings.ollama_model, settings.ollama_host
+    print(f"model: {model} @ {host}")
+    client = ollama.Client(host=host)
 
-    native = probe_native_tools(client)
+    native = probe_native_tools(client, model)
     print(f"native tool calling: {'WORKS' if native else 'no tool call returned'}")
-
-    json_ok = probe_json_mode(client)
+    json_ok = probe_json_mode(client, model)
     print(f"json fallback mode:  {'WORKS' if json_ok else 'FAILED'}")
 
-    if native:
-        print("verdict: use chat_with_tools (native) in llm_client.py")
-    elif json_ok:
-        print("verdict: use chat_json fallback in llm_client.py (no native tools)")
-    else:
+    if not native and not json_ok:
         print("verdict: model unusable for Agent 1 — pick another model")
         sys.exit(1)
+    print("verdict: use chat_with_tools (native)" if native else "verdict: use chat_json fallback")
+
+    print("\n-- Agent 1 end-to-end --")
+    try:
+        _run_agent1("dashboard", None)
+        _run_agent1("chat", _CHAT_QUESTION)
+    except NotImplementedError:
+        print("  SKIPPED: teammate modules (registry/builders/skill_loader) not implemented yet.")
 
 
 if __name__ == "__main__":
