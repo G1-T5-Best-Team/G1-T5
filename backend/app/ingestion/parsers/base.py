@@ -27,6 +27,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 
+
 @dataclass(frozen=True)
 class Utterance:
     """One spoken turn in a meeting.
@@ -116,4 +117,15 @@ def get_parser(filename: str) -> Parser:
     Raises:
         ParseError: If no parser supports the extension.
     """
-    raise NotImplementedError
+    from .json_parser import JsonParser
+    from .md_parser import MdParser
+    from .txt_parser import TxtParser
+    from .xml_parser import XmlParser
+
+
+    for parser_cls in (TxtParser, MdParser, XmlParser, JsonParser):
+        parser = parser_cls()
+        if parser.can_parse(filename):
+            return parser
+
+    raise ParseError(f"No parser supports the file extension of {filename!r}.")
