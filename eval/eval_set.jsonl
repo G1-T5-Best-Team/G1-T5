@@ -1,0 +1,33 @@
+{"question":"Who finished the user authentication module?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
+{"question":"Who was responsible for reviewing the authentication PR?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
+{"question":"When is the deployment scheduled?","meeting_id":0,"chunk_id":0,"notes":"factual"}
+{"question":"What issue was Charlie working on?","meeting_id":0,"chunk_id":0,"notes":"factual"}
+{"question":"When is the team security meeting?","meeting_id":0,"chunk_id":0,"notes":"factual"}
+{"question":"Who worked on the database migration scripts?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
+{"question":"What should everyone do before deployment?","meeting_id":0,"chunk_id":0,"notes":"summary"}
+{"question":"Were there any blockers reported during the standup?","meeting_id":0,"chunk_id":0,"notes":"summary"}
+
+{"question":"What are the three product priorities?","meeting_id":0,"chunk_id":0,"notes":"summary"}
+{"question":"What is the company's current NPS score?","meeting_id":0,"chunk_id":0,"notes":"factual"}
+{"question":"How much has market share increased?","meeting_id":0,"chunk_id":0,"notes":"factual"}
+{"question":"How many engineers are needed for the MVP?","meeting_id":0,"chunk_id":0,"notes":"factual"}
+{"question":"How long is the MVP expected to take?","meeting_id":0,"chunk_id":0,"notes":"factual"}
+{"question":"How is the budget allocated?","meeting_id":0,"chunk_id":0,"notes":"factual"}
+{"question":"Who said mobile support is critical?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
+{"question":"Why does the team need to move fast?","meeting_id":0,"chunk_id":0,"notes":"summary"}
+
+{"question":"What are the three main Q3 goals?","meeting_id":0,"chunk_id":0,"notes":"summary"}
+{"question":"What API response time is the team targeting?","meeting_id":0,"chunk_id":0,"notes":"factual"}
+{"question":"Who will handle the infrastructure work?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
+{"question":"How much of the backend team will be allocated?","meeting_id":0,"chunk_id":0,"notes":"factual"}
+{"question":"When is the first project checkpoint?","meeting_id":0,"chunk_id":0,"notes":"factual"}
+{"question":"What dependency makes API optimization risky?","meeting_id":0,"chunk_id":0,"notes":"summary"}
+{"question":"Who estimated three weeks for the dashboard components?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
+
+{"question":"Who owns Objective 1: API Performance?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
+{"question":"What is the API latency reduction target?","meeting_id":0,"chunk_id":0,"notes":"factual"}
+{"question":"Who is responsible for the dashboard redesign?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
+{"question":"Who is responsible for infrastructure hardening?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
+{"question":"When is the executive summary due?","meeting_id":0,"chunk_id":0,"notes":"factual"}
+{"question":"What are the action items assigned to Alex?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
+{"question":"What risks were identified during Q3 planning?","meeting_id":0,"chunk_id":0,"notes":"summary"}
