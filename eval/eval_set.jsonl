@@ -34,3 +34,35 @@
 {"question":"What are the action items assigned to Dana?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
 {"question":"What are the action items assigned to Erin?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
 {"question":"What are the action items assigned to Frank?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
+{"question": "What is the target for API response time improvement discussed in the Q3 kickoff call?", "source_file": "q3_kickoff.txt", "chunk_index": 0, "notes": "factual — baseline 500ms to target 300ms, a 40% improvement (Speaker 1)"}
+{"question": "What date is the first checkpoint review mentioned in the Q3 kickoff meeting?", "source_file": "q3_kickoff.txt", "chunk_index": 0, "notes": "factual — July 15th (Speaker 1)"}
+{"question": "Who is handling infrastructure work discussed in the Q3 kickoff call?", "source_file": "q3_kickoff.txt", "chunk_index": 0, "notes": "ownership — Speaker 3 says 'I'll handle infrastructure'"}
+{"question": "What are the three key focus areas discussed at the Q3 kickoff meeting?", "source_file": "q3_kickoff.txt", "chunk_index": 0, "notes": "summary — API performance, dashboard UI, infrastructure stability"}
+{"question": "How much of the backend team's time will be allocated to API performance work, according to the Q3 kickoff call?", "source_file": "q3_kickoff.txt", "chunk_index": 0, "notes": "factual — 50% of backend team (Speaker 1)"}
+{"question": "What risk was raised about the dashboard UI work in the kickoff call?", "source_file": "q3_kickoff.txt", "chunk_index": 0, "notes": "factual — may need more design iteration based on user feedback (Speaker 2)"}
+{"question": "In the live Q3 kickoff call, how long does Speaker 2 estimate the dashboard will take?", "source_file": "q3_kickoff.txt", "chunk_index": 0, "notes": "cross_meeting_distractor — three weeks core + two more weeks refinement; overlaps heavily with q3_roadmap.md's dashboard objective, tests whether retrieval picks the call transcript over the written roadmap doc"}
+{"question": "What day and time is the bi-weekly sync scheduled per the Q3 kickoff meeting?", "source_file": "q3_kickoff.txt", "chunk_index": 0, "notes": "factual — every Monday at 10am (Speaker 1)"}
+{"question": "Who owns the API Performance objective in the Q3 engineering roadmap doc?", "source_file": "q3_roadmap.md", "chunk_index": 0, "notes": "ownership — Jordan (Backend Lead)"}
+{"question": "Who owns the Dashboard Redesign objective in the Q3 roadmap?", "source_file": "q3_roadmap.md", "chunk_index": 0, "notes": "ownership — Casey (Frontend Lead)"}
+{"question": "Who owns Infrastructure Hardening in the Q3 roadmap?", "source_file": "q3_roadmap.md", "chunk_index": 0, "notes": "ownership — Morgan (DevOps)"}
+{"question": "What action item is due on July 8th according to the Q3 roadmap?", "source_file": "q3_roadmap.md", "chunk_index": 0, "notes": "factual — Casey delivers high-fidelity dashboard mockups"}
+{"question": "What is Alex responsible for scheduling, and by when, per the Q3 roadmap?", "source_file": "q3_roadmap.md", "chunk_index": 0, "notes": "ownership — stakeholder demos, due July 12"}
+{"question": "What are the three Q3 objectives listed in the engineering roadmap document?", "source_file": "q3_roadmap.md", "chunk_index": 0, "notes": "summary — API Performance, Dashboard Redesign, Infrastructure Hardening"}
+{"question": "According to the written Q3 roadmap document, what percentage of frontend effort is allocated to the dashboard redesign?", "source_file": "q3_roadmap.md", "chunk_index": 0, "notes": "cross_meeting_distractor — 80% frontend effort; overlaps heavily with q3_kickoff.txt's dashboard discussion, tests whether retrieval picks the written roadmap over the call transcript"}
+{"question": "When is the executive summary due according to the Q3 roadmap's next steps?", "source_file": "q3_roadmap.md", "chunk_index": 0, "notes": "factual — July 30"}
+{"question": "Who finished the user authentication module in the July 9 engineering standup?", "source_file": "daily_standup.json", "chunk_index": 0, "notes": "ownership — Bob"}
+{"question": "What is the status of Charlie's API pagination feature as of the July 9 standup?", "source_file": "daily_standup.json", "chunk_index": 0, "notes": "factual — about 80% done, ready for testing by end of day"}
+{"question": "Who worked on the database migration scripts in the July 9 standup, and what is their status?", "source_file": "daily_standup.json", "chunk_index": 0, "notes": "ownership — Alice, already merged"}
+{"question": "What bug or edge case did Charlie mention during the July 9 standup?", "source_file": "daily_standup.json", "chunk_index": 0, "notes": "factual — edge case with large datasets in the API pagination feature"}
+{"question": "What time is the deployment scheduled per the July 9 engineering standup?", "source_file": "daily_standup.json", "chunk_index": 0, "notes": "factual — tomorrow morning, 10am UTC"}
+{"question": "What topic is the 2pm team meeting about, per the July 9 standup?", "source_file": "daily_standup.json", "chunk_index": 0, "notes": "summary — security practices"}
+{"question": "Who is Bob waiting on for code review feedback in the July 9 standup?", "source_file": "daily_standup.json", "chunk_index": 0, "notes": "ownership — Charlie"}
+{"question": "What does Alice ask the team to do in staging before the deploy, per the July 9 standup?", "source_file": "daily_standup.json", "chunk_index": 0, "notes": "factual — test their changes in staging today"}
+{"question": "What is the company's year-over-year market share growth discussed in the Product Strategy Sync?", "source_file": "product_strategy.xml", "chunk_index": 0, "notes": "factual — up 15% YoY"}
+{"question": "What NPS score is reported in the Product Strategy Sync meeting?", "source_file": "product_strategy.xml", "chunk_index": 0, "notes": "factual — 72"}
+{"question": "What three feature priorities are identified in the Product Strategy Sync?", "source_file": "product_strategy.xml", "chunk_index": 0, "notes": "summary — improved analytics, better integrations, mobile support"}
+{"question": "How many engineers and designers does the mobile support MVP need, per the Product Strategy Sync?", "source_file": "product_strategy.xml", "chunk_index": 0, "notes": "factual — 3 engineers full-time, 1 designer"}
+{"question": "What is the timeline for the mobile support MVP discussed in the Product Strategy Sync?", "source_file": "product_strategy.xml", "chunk_index": 0, "notes": "factual — 6 months"}
+{"question": "How is budget allocated across core features, infrastructure, and R&D in the Product Strategy Sync?", "source_file": "product_strategy.xml", "chunk_index": 0, "notes": "factual — 50% core features, 30% infrastructure, 20% R&D"}
+{"question": "Who led the Product Strategy Sync meeting?", "source_file": "product_strategy.xml", "chunk_index": 0, "notes": "ownership — Sarah"}
+{"question": "How many competitors are mentioned as launching similar features in the Product Strategy Sync?", "source_file": "product_strategy.xml", "chunk_index": 0, "notes": "factual — two main competitors"}
