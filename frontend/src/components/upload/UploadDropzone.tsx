@@ -1,177 +1,123 @@
 /**
- * UploadDropzone.tsx — drag & drop + file picker for meeting uploads.
+ * UploadDropzone.tsx — drag/drop + file picker; accepts .txt .md .xml .json; POSTs to /api/meetings.
  *
- * Purpose:
- * Accepts .txt, .md, .xml, .json files via drag-and-drop or a file picker,
- * uploads them to POST /api/meetings with upload progress, and reports
- * success/failure to the parent so it can refresh the meeting list.
+ * Purpose: upload/meeting-selection UI (plan.md §2.5 meetings contract).
  *
  * Exports: 1. UploadDropzone — the component.
+ * Consumes: src/api/client.ts + types.ts.
  * Owner: OMARSALMAN1510
  */
 
-import { useCallback, useRef, useState } from "react";
-import type { UploadResponse } from "../../api/types";
+import { useRef, useState } from "react";
+import { uploadMeeting } from "../../api/client";
 
-const ACCEPTED_EXTENSIONS = [".txt", ".md", ".xml", ".json"];
+const allowedExtensions = [".txt", ".md", ".xml", ".json"];
 
-interface UploadDropzoneProps {
-  onUploadSuccess?: (response: UploadResponse) => void;
-}
-
-type UploadState =
-  | { status: "idle" }
-  | { status: "uploading"; progress: number; fileName: string }
-  | { status: "success"; fileName: string }
-  | { status: "error"; message: string };
-
-function isAcceptedFile(file: File): boolean {
-  const name = file.name.toLowerCase();
-  return ACCEPTED_EXTENSIONS.some((ext) => name.endsWith(ext));
-}
-
-export function UploadDropzone({ onUploadSuccess }: UploadDropzoneProps) {
-  const [isDragging, setIsDragging] = useState(false);
-  const [state, setState] = useState<UploadState>({ status: "idle" });
+export function UploadDropzone() {
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const uploadFile = useCallback(
-    (file: File) => {
-      if (!isAcceptedFile(file)) {
-        setState({
-          status: "error",
-          message: `Unsupported file type. Allowed: ${ACCEPTED_EXTENSIONS.join(", ")}`,
-        });
-        return;
-      }
+  const [uploading, setUploading] = useState(false);
+  const [message, setMessage] = useState("");
 
-      const formData = new FormData();
-      formData.append("file", file);
+  function validateFile(file: File) {
+    return allowedExtensions.some((extension) =>
+      file.name.toLowerCase().endsWith(extension)
+    );
+  }
 
-      const xhr = new XMLHttpRequest();
+  async function handleFile(file: File) {
+    if (!validateFile(file)) {
+      setMessage("Only .txt .md .xml .json files are supported.");
+      return;
+    }
 
-      xhr.upload.onprogress = (event) => {
-        if (event.lengthComputable) {
-          const progress = Math.round((event.loaded / event.total) * 100);
-          setState({ status: "uploading", progress, fileName: file.name });
-        }
-      };
+    try {
+      setUploading(true);
+      setMessage("Uploading...");
 
-      xhr.onload = () => {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          try {
-            const response = JSON.parse(xhr.responseText) as UploadResponse;
-            setState({ status: "success", fileName: file.name });
-            onUploadSuccess?.(response);
-          } catch {
-            setState({ status: "error", message: "Invalid server response." });
-          }
-        } else {
-          setState({
-            status: "error",
-            message: `Upload failed (${xhr.status}).`,
-          });
-        }
-      };
+      const response = await uploadMeeting(file);
 
-      xhr.onerror = () => {
-        setState({ status: "error", message: "Network error during upload." });
-      };
+      setMessage(
+        `Meeting "${response.title}" uploaded successfully (${response.status})`
+      );
+    } catch (error) {
+      console.error(error);
+      setMessage("Upload failed.");
+    } finally {
+      setUploading(false);
+    }
+  }
 
-      xhr.open("POST", "/api/meetings");
-      xhr.send(formData);
-
-      setState({ status: "uploading", progress: 0, fileName: file.name });
-    },
-    [onUploadSuccess]
-  );
-
-  const handleFiles = useCallback(
-    (files: FileList | null) => {
-      if (!files || files.length === 0) return;
-      uploadFile(files[0]);
-    },
-    [uploadFile]
-  );
-
-  const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
+  function handleDrop(event: React.DragEvent<HTMLDivElement>) {
     event.preventDefault();
-    setIsDragging(false);
-    handleFiles(event.dataTransfer.files);
-  };
+
+    const file = event.dataTransfer.files[0];
+
+    if (file) {
+      handleFile(file);
+    }
+  }
+
+  function handleBrowse(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+
+    if (file) {
+      handleFile(file);
+    }
+  }
 
   return (
-    <div>
-      <div
-        onDragOver={(e) => {
-          e.preventDefault();
-          setIsDragging(true);
-        }}
-        onDragLeave={() => setIsDragging(false)}
-        onDrop={handleDrop}
+    <div
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={handleDrop}
+      style={{
+        border: "2px dashed #2563eb",
+        borderRadius: 12,
+        padding: 40,
+        textAlign: "center",
+        background: "#f8fafc",
+      }}
+    >
+      <h3>Upload Meeting</h3>
+
+      <p>Drag & Drop your meeting file here</p>
+
+      <p>or</p>
+
+      <button
         onClick={() => inputRef.current?.click()}
-        style={{
-          border: `2px dashed ${isDragging ? "#2563eb" : "#d1d5db"}`,
-          borderRadius: 14,
-          padding: "40px 20px",
-          textAlign: "center",
-          background: isDragging ? "#eff6ff" : "#fafafa",
-          cursor: "pointer",
-          transition: "0.2s",
-        }}
+        disabled={uploading}
       >
-        <input
-          ref={inputRef}
-          type="file"
-          accept={ACCEPTED_EXTENSIONS.join(",")}
-          style={{ display: "none" }}
-          onChange={(e) => handleFiles(e.target.files)}
-        />
+        Choose File
+      </button>
 
-        <p style={{ fontWeight: 600, marginBottom: 6 }}>
-          📄 Drag & drop a meeting file here, or click to browse
-        </p>
+      <input
+        ref={inputRef}
+        hidden
+        type="file"
+        accept=".txt,.md,.xml,.json"
+        onChange={handleBrowse}
+      />
 
-        <p style={{ color: "#6b7280", fontSize: 13 }}>
-          Accepted: {ACCEPTED_EXTENSIONS.join(", ")}
-        </p>
-      </div>
-
-      {state.status === "uploading" && (
-        <div style={{ marginTop: 16 }}>
-          <p style={{ fontSize: 13, marginBottom: 6 }}>
-            Uploading {state.fileName}… {state.progress}%
-          </p>
-
-          <div
-            style={{
-              width: "100%",
-              height: 8,
-              background: "#e5e7eb",
-              borderRadius: 999,
-              overflow: "hidden",
-            }}
-          >
-            <div
-              style={{
-                width: `${state.progress}%`,
-                height: "100%",
-                background: "#2563eb",
-                transition: "width 0.2s",
-              }}
-            />
-          </div>
-        </div>
-      )}
-
-      {state.status === "success" && (
-        <p style={{ color: "#16a34a", marginTop: 12 }}>
-          ✅ {state.fileName} uploaded successfully.
+      {uploading && (
+        <p
+          style={{
+            marginTop: 20,
+          }}
+        >
+          Uploading...
         </p>
       )}
 
-      {state.status === "error" && (
-        <p style={{ color: "#dc2626", marginTop: 12 }}>⚠️ {state.message}</p>
+      {message && (
+        <p
+          style={{
+            marginTop: 20,
+            fontWeight: 600,
+          }}
+        >
+          {message}
+        </p>
       )}
     </div>
   );

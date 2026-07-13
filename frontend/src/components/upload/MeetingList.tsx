@@ -1,104 +1,104 @@
 /**
- * MeetingList.tsx — lists meetings from GET /api/meetings.
+ * MeetingList.tsx — lists meetings from GET /api/meetings; selection drives the Dashboard tab.
  *
- * Purpose:
- * Fetches the list of uploaded meetings and lets the user select one.
- * Selecting a meeting is reported to the parent via onSelectMeeting so it
- * can drive the Dashboard tab.
+ * Purpose: upload/meeting-selection UI (plan.md §2.5 meetings contract).
  *
  * Exports: 1. MeetingList — the component.
+ * Consumes: src/api/client.ts + types.ts.
  * Owner: OMARSALMAN1510
  */
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
+
+import { listMeetings } from "../../api/client";
 import type { MeetingSummary } from "../../api/types";
 
 interface MeetingListProps {
-  selectedMeetingId?: number | null;
+  selectedMeetingId?: number;
   onSelectMeeting?: (meetingId: number) => void;
-  /** Bump this value to force a refetch (e.g. after a new upload). */
-  refreshKey?: number;
 }
-
-type ListState =
-  | { status: "loading" }
-  | { status: "error"; message: string }
-  | { status: "ready"; meetings: MeetingSummary[] };
 
 export function MeetingList({
   selectedMeetingId,
   onSelectMeeting,
-  refreshKey,
 }: MeetingListProps) {
-  const [state, setState] = useState<ListState>({ status: "loading" });
-
-  const fetchMeetings = useCallback(() => {
-    setState({ status: "loading" });
-
-    fetch("/api/meetings")
-      .then((res) => {
-        if (!res.ok) throw new Error(`Failed to load meetings (${res.status}).`);
-        return res.json();
-      })
-      .then((data: MeetingSummary[]) => {
-        setState({ status: "ready", meetings: data });
-      })
-      .catch((err: Error) => {
-        setState({ status: "error", message: err.message });
-      });
-  }, []);
+  const [meetings, setMeetings] = useState<MeetingSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    fetchMeetings();
-  }, [fetchMeetings, refreshKey]);
+    async function loadMeetings() {
+      try {
+        const data = await listMeetings();
+        setMeetings(data);
+      } catch (err) {
+        console.error(err);
+        setError("Failed to load meetings.");
+      } finally {
+        setLoading(false);
+      }
+    }
 
-  if (state.status === "loading") {
-    return <p style={{ color: "#6b7280" }}>Loading meetings…</p>;
+    loadMeetings();
+  }, []);
+
+  if (loading) {
+    return <p>Loading meetings...</p>;
   }
 
-  if (state.status === "error") {
-    return (
-      <div>
-        <p style={{ color: "#dc2626" }}>⚠️ {state.message}</p>
-        <button onClick={fetchMeetings}>Retry</button>
-      </div>
-    );
+  if (error) {
+    return <p>{error}</p>;
   }
 
-  if (state.meetings.length === 0) {
-    return <p style={{ color: "#6b7280" }}>No meetings uploaded yet.</p>;
+  if (meetings.length === 0) {
+    return <p>No meetings found.</p>;
   }
 
   return (
-    <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-      {state.meetings.map((meeting) => {
-        const isSelected = meeting.meeting_id === selectedMeetingId;
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 12,
+      }}
+    >
+      <h3>Meetings</h3>
 
-        return (
-          <li key={meeting.meeting_id} style={{ marginBottom: 8 }}>
-            <button
-              onClick={() => onSelectMeeting?.(meeting.meeting_id)}
-              style={{
-                width: "100%",
-                textAlign: "left",
-                padding: "12px 16px",
-                borderRadius: 10,
-                border: `1px solid ${isSelected ? "#2563eb" : "#e5e7eb"}`,
-                background: isSelected ? "#eff6ff" : "#fff",
-                cursor: "pointer",
-              }}
-            >
-              <div style={{ fontWeight: 600 }}>{meeting.title}</div>
+      {meetings.map((meeting) => (
+        <button
+          key={meeting.meeting_id}
+          onClick={() => onSelectMeeting?.(meeting.meeting_id)}
+          style={{
+            textAlign: "left",
+            padding: "14px 18px",
+            borderRadius: 10,
+            border:
+              selectedMeetingId === meeting.meeting_id
+                ? "2px solid #2563eb"
+                : "1px solid #d1d5db",
+            background:
+              selectedMeetingId === meeting.meeting_id
+                ? "#dbeafe"
+                : "#ffffff",
+            cursor: "pointer",
+          }}
+        >
+          <strong>{meeting.title}</strong>
 
-              <div style={{ fontSize: 12, color: "#6b7280", marginTop: 4 }}>
-                {new Date(meeting.uploaded_at).toLocaleString()} •{" "}
-                {meeting.num_chunks} chunks
-              </div>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
+          <br />
+
+          <small>
+            {meeting.uploaded_at}
+          </small>
+
+          <br />
+
+          <small>
+            {meeting.num_chunks} chunks
+          </small>
+        </button>
+      ))}
+    </div>
   );
 }
 
