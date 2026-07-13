@@ -10,6 +10,59 @@
  * Owner: OMARSALMAN1510
  */
 
-export function VizRenderer() {
-  return <div>TODO(OMARSALMAN1510): VizRenderer</div>;
+import type { Block } from "../../api/types";
+
+import { ChartCard } from "./ChartCard";
+import { TableCard } from "./TableCard";
+import { MetricCard } from "./MetricCard";
+import { TimelineCard } from "./TimelineCard";
+import { HierarchyCard } from "./HierarchyCard";
+import { TextCard } from "./TextCard";
+
+interface VizRendererProps {
+  block: Block;
 }
+
+export function VizRenderer({ block }: VizRendererProps) {
+  switch (block.type) {
+    case "chart":
+      return <ChartCard block={block} />;
+
+    case "table":
+      return <TableCard block={block} />;
+
+    case "metric":
+      return <MetricCard block={block} />;
+
+    case "timeline":
+      return <TimelineCard block={block} />;
+
+    case "hierarchy":
+      return <HierarchyCard block={block} />;
+
+    case "text":
+      return <TextCard block={block} />;
+
+    default:
+      return (
+        <div
+          style={{
+            border: "1px solid #ddd",
+            borderRadius: 12,
+            padding: 20,
+            background: "#fff",
+          }}
+        >
+          <h3>{block.title}</h3>
+
+          <p>
+            <strong>Unsupported block type:</strong> {block.type}
+          </p>
+
+          <pre>{JSON.stringify(block, null, 2)}</pre>
+        </div>
+      );
+  }
+}
+
+export default VizRenderer;
