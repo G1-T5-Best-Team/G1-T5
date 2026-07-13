@@ -20,6 +20,7 @@ Depends on: backend app.rag.retriever, eval/_seed.py
 
 Owner: HyperPacket
 """
+from __future__ import annotations
 
 import argparse
 import sys
@@ -141,6 +142,7 @@ def main() -> None:
     finally:
         session.close()
 
+    sys.exit(0)
 
 if __name__ == "__main__":
     main()
