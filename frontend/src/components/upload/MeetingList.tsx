@@ -1,104 +1,89 @@
 /**
- * MeetingList.tsx — lists meetings from GET /api/meetings; selection drives the Dashboard tab.
- *
- * Purpose: upload/meeting-selection UI (plan.md §2.5 meetings contract).
- *
- * Exports: 1. MeetingList — the component.
- * Consumes: src/api/client.ts + types.ts.
+ * MeetingList.tsx — lists meetings from GET /api/meetings.
  * Owner: OMARSALMAN1510
  */
 
-import { useEffect, useState } from "react";
-
-import { listMeetings } from "../../api/client";
+import { useEffect, useState, useCallback } from "react";
+import { listMeetings, ApiError } from "../../api/client";
 import type { MeetingSummary } from "../../api/types";
 
 interface MeetingListProps {
-  selectedMeetingId?: number;
+  selectedMeetingId?: number | null;
   onSelectMeeting?: (meetingId: number) => void;
+  refreshKey?: number;
 }
+
+type ListState =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "ready"; meetings: MeetingSummary[] };
 
 export function MeetingList({
   selectedMeetingId,
   onSelectMeeting,
+  refreshKey,
 }: MeetingListProps) {
-  const [meetings, setMeetings] = useState<MeetingSummary[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [state, setState] = useState<ListState>({ status: "loading" });
 
-  useEffect(() => {
-    async function loadMeetings() {
-      try {
-        const data = await listMeetings();
-        setMeetings(data);
-      } catch (err) {
-        console.error(err);
-        setError("Failed to load meetings.");
-      } finally {
-        setLoading(false);
-      }
-    }
+  const fetchMeetings = useCallback(() => {
+    setState({ status: "loading" });
 
-    loadMeetings();
+    listMeetings()
+      .then((meetings) => setState({ status: "ready", meetings }))
+      .catch((err: ApiError | Error) =>
+        setState({ status: "error", message: err.message })
+      );
   }, []);
 
-  if (loading) {
-    return <p>Loading meetings...</p>;
+  useEffect(() => {
+    fetchMeetings();
+  }, [fetchMeetings, refreshKey]);
+
+  if (state.status === "loading") {
+    return <p style={{ color: "#6b7280" }}>Loading meetings…</p>;
   }
 
-  if (error) {
-    return <p>{error}</p>;
+  if (state.status === "error") {
+    return (
+      <div>
+        <p style={{ color: "#dc2626" }}>⚠️ {state.message}</p>
+        <button onClick={fetchMeetings}>Retry</button>
+      </div>
+    );
   }
 
-  if (meetings.length === 0) {
-    return <p>No meetings found.</p>;
+  if (state.meetings.length === 0) {
+    return <p style={{ color: "#6b7280" }}>No meetings uploaded yet.</p>;
   }
 
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: 12,
-      }}
-    >
-      <h3>Meetings</h3>
-
-      {meetings.map((meeting) => (
-        <button
-          key={meeting.meeting_id}
-          onClick={() => onSelectMeeting?.(meeting.meeting_id)}
-          style={{
-            textAlign: "left",
-            padding: "14px 18px",
-            borderRadius: 10,
-            border:
-              selectedMeetingId === meeting.meeting_id
-                ? "2px solid #2563eb"
-                : "1px solid #d1d5db",
-            background:
-              selectedMeetingId === meeting.meeting_id
-                ? "#dbeafe"
-                : "#ffffff",
-            cursor: "pointer",
-          }}
-        >
-          <strong>{meeting.title}</strong>
-
-          <br />
-
-          <small>
-            {meeting.uploaded_at}
-          </small>
-
-          <br />
-
-          <small>
-            {meeting.num_chunks} chunks
-          </small>
-        </button>
-      ))}
-    </div>
+    <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+      {state.meetings.map((meeting) => {
+        const isSelected = meeting.meeting_id === selectedMeetingId;
+        return (
+          <li key={meeting.meeting_id} style={{ marginBottom: 8 }}>
+            <button
+              onClick={() => onSelectMeeting?.(meeting.meeting_id)}
+              style={{
+                width: "100%",
+                textAlign: "left",
+                padding: "12px 16px",
+                borderRadius: 10,
+                border: `1px solid ${isSelected ? "#2563eb" : "#e5e7eb"}`,
+                background: isSelected ? "#eff6ff" : "#fff",
+                cursor: "pointer",
+              }}
+            >
+              <div style={{ fontWeight: 600 }}>{meeting.title}</div>
+              <div style={{ fontSize: 12, color: "#6b7280", marginTop: 4 }}>
+                {new Date(meeting.uploaded_at).toLocaleString()} •{" "}
+                {meeting.num_chunks} chunks
+              </div>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
