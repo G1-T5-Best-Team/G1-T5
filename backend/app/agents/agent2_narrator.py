@@ -47,6 +47,9 @@ Rules:
 4. Keep the response concise and suitable for an executive dashboard.
 5. If the evidence is insufficient, clearly say that the available meeting
    context is insufficient.
+6. Write plain prose only — no markdown formatting, no headings, no bullet
+   lists, no asterisks.
+7. Maximum 2-3 short sentences.
 """.strip()
 
 

@@ -142,7 +142,7 @@ def generate_dashboard(
         owned_session.rollback()
         note = builders.build_block(
             "text",
-            {"markdown": f"_Auto-analysis failed ({exc}). Re-upload the transcript to retry._"},
+            {"markdown": f"_Auto-analysis failed ({exc}). Use the refresh button to retry._"},
             citations=[],
         )
         _persist_blocks(owned_session, meeting_id, [note])

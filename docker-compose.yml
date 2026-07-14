@@ -1,6 +1,14 @@
-# G1-T5 dev/integration stack.
-# Daily dev:        docker compose up -d db   (backend/frontend run natively)
-# Final integration: docker compose --profile full up
+# Synapse (G1-T5) — full stack.
+#   Fresh clone / run everything:  docker compose up -d          → app :5173, API :8000/docs
+#   Daily dev (DB only):           docker compose up -d db       (backend/frontend run natively)
+#   After code changes:            docker compose up -d --build  (Docker cache skips unchanged layers)
+#
+# Ollama runs on the HOST, not in a container: gemma4:31b-cloud is an Ollama
+# Cloud model tied to your signed-in account. One-time host setup:
+#   ollama signin && ollama pull nomic-embed-text
+#
+# A .env file is optional — every variable below has a working default and an
+# existing .env (see .env.example) overrides it.
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -17,15 +25,27 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
 
   backend:
-    profiles: ["full"]
     build: ./backend
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false  # fresh clones have no .env; defaults below cover it
     environment:
-      # inside the compose network the DB host is `db`, Ollama stays on the host
+      # inside the compose network the DB host is `db`, Ollama stays on the host.
+      # NOTE: deliberately NOT ${OLLAMA_HOST}: the native-dev .env sets it to
+      # localhost:11434, which inside a container points at the container
+      # itself. Override for containers via OLLAMA_DOCKER_HOST if ever needed.
       DATABASE_URL: postgresql+psycopg://app:app@db:5432/meetings
-      OLLAMA_HOST: http://host.docker.internal:11434
+      OLLAMA_HOST: ${OLLAMA_DOCKER_HOST:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:31b-cloud}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text}
+      TOP_K: ${TOP_K:-6}
+    # Migrations first (idempotent: fresh DB gets all tables, up-to-date DB is
+    # a no-op), then serve. If migrations fail the container exits and
+    # `restart` retries — covers the race where the DB volume is still initializing.
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
     ports:
       - "8000:8000"
     extra_hosts:
@@ -33,14 +53,23 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      # slim image has no curl; stdlib urllib does the job
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/docs', timeout=3)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    restart: unless-stopped
 
   frontend:
-    profiles: ["full"]
     build: ./frontend
     ports:
       - "5173:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy  # nginx never fronts a dead API
+    restart: unless-stopped
 
 volumes:
   pgdata:

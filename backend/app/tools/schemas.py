@@ -188,12 +188,13 @@ class TimelineEvent(BaseModel):
     Attributes:
         time_hint: Approximate or exact event time.
         label: Short event label.
-        description: Human-readable event description.
+        description: Optional human-readable event description. The LLM often
+            omits it, and the frontend renders it only when present.
     """
 
     time_hint: str
     label: str
-    description: str
+    description: str = ""
 
 
 class TimelinePayload(BaseModel):

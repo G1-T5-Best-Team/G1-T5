@@ -128,6 +128,38 @@ async def get_meeting(meeting_id: int, session: Session = Depends(get_session)) 
     }
 
 
+@router.post("/{meeting_id}/dashboard/refresh", status_code=202)
+async def refresh_dashboard(
+    meeting_id: int,
+    background_tasks: BackgroundTasks,
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    """Re-run dashboard auto-analysis from scratch, as if just uploaded.
+
+    Deletes the stored blocks immediately (so the UI's empty-blocks polling
+    kicks in) and schedules the same background analysis used by upload.
+
+    Args:
+        meeting_id: Meeting row id.
+        background_tasks: FastAPI background-task registry.
+        session: Request-scoped database session.
+
+    Returns:
+        202 {"meeting_id", "status": "processing"}.
+
+    Raises:
+        HTTPException: 404 if the meeting does not exist.
+    """
+    meeting = session.get(Meeting, meeting_id)
+    if meeting is None:
+        raise HTTPException(status_code=404, detail="Meeting not found")
+    session.query(DashboardBlock).filter(DashboardBlock.meeting_id == meeting_id).delete()
+    meeting.meta = {**(meeting.meta or {}), "status": STATUS_PROCESSING}
+    session.commit()
+    background_tasks.add_task(dashboard_service.generate_dashboard, meeting_id)
+    return {"meeting_id": meeting_id, "status": STATUS_PROCESSING}
+
+
 @router.get("/{meeting_id}/dashboard")
 async def get_dashboard(meeting_id: int, session: Session = Depends(get_session)) -> dict[str, Any]:
     """Fetch the auto-generated dashboard blocks for a meeting.
