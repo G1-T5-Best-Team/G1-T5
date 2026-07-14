@@ -210,17 +210,11 @@ function Message({ message }: { message: ChatMessage }) {
 
   return (
     <div className={cn('flex gap-3', isUser ? 'justify-end' : 'justify-start')}>
-      {!isUser && (
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[10px] font-bold text-accent">
-          ◆
-        </div>
-      )}
       <div
         className={cn(
-          'max-w-[80%] rounded-xl px-4 py-3',
           isUser
-            ? 'bg-accent text-canvas'
-            : 'border border-hair bg-surface',
+            ? 'max-w-[80%] rounded-xl bg-accent px-4 py-3 text-canvas'
+            : 'w-full',
         )}
       >
         {/* Text answer — markdown for assistant, plain for user */}
@@ -259,10 +253,7 @@ function Message({ message }: { message: ChatMessage }) {
 function ThinkingIndicator() {
   return (
     <div className="flex gap-3">
-      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[10px] font-bold text-accent">
-        ◆
-      </div>
-      <div className="flex items-center gap-2 rounded-xl border border-hair bg-surface px-4 py-3">
+      <div className="flex items-center gap-2 py-3">
         <div className="flex items-center gap-1">
           <span className="h-2 w-2 rounded-full bg-accent" style={{ animation: 'blink 1.4s infinite 0s' }} />
           <span className="h-2 w-2 rounded-full bg-accent" style={{ animation: 'blink 1.4s infinite 0.2s' }} />
