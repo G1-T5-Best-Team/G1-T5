@@ -1,11 +1,14 @@
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci
+# ponytail: npm install, not ci — the wasm32-wasi optional deps make ci's
+# lockfile sync check fail across npm versions; install resolves fine.
+RUN npm install --no-audit --no-fund
 COPY . .
 RUN npm run build
 
-# ponytail: static nginx serve; API proxying wired at final integration
+# Production: nginx serves static files and proxies /api to the backend
 FROM nginx:alpine
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80

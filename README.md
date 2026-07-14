@@ -1,11 +1,20 @@
-# Setup, Build, Run, and Demo
+# G1-T5 Meeting Intelligence Platform
+
+> AI-powered meeting analysis: upload a transcript → get an auto-generated
+> dashboard (metrics, charts, action items) + a cross-meeting RAG chat that
+> cites its sources.
+
+**Stack:** FastAPI · Postgres+pgvector · Ollama (`gemma4:31b-cloud` for agents,
+`nomic-embed-text` for embeddings) · React (Vite + TypeScript) · Docker Compose
+
+---
 
 ## Prerequisites
 
 - **Docker + Docker Compose** (for Postgres+pgvector)
 - **Python 3.11+** with `pip` and `venv`
 - **Node.js 20+** with `npm`
-- **Ollama** (local AI, for final integration; not needed for unit tests)
+- **Ollama** (local AI; not needed for unit tests)
 
 ## Setup (First Time)
 
@@ -16,7 +25,14 @@ git clone https://github.com/G1-T5-Best-Team/G1-T5.git
 cd G1-T5
 ```
 
-### 2. Backend: Python environment
+### 2. Environment file
+
+```bash
+cp .env.example .env
+# Edit .env if needed (defaults work for local dev)
+```
+
+### 3. Backend: Python environment
 
 ```bash
 cd backend
@@ -25,14 +41,14 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 3. Frontend: Node environment
+### 4. Frontend: Node environment
 
 ```bash
 cd ../frontend
 npm install
 ```
 
-### 4. Database: Postgres + pgvector
+### 5. Database: Postgres + pgvector
 
 ```bash
 cd ..
@@ -40,7 +56,7 @@ docker compose up -d db
 # Wait ~5 seconds for the container to be ready
 ```
 
-### 5. Run migrations
+### 6. Run migrations
 
 ```bash
 cd backend
@@ -48,7 +64,7 @@ alembic upgrade head
 # Creates all 5 tables: meetings, chunks, dashboard_blocks, chat_sessions, chat_messages
 ```
 
-### 6. Verify bootstrap
+### 7. Verify bootstrap
 
 ```bash
 cd ..
@@ -67,7 +83,7 @@ Expected output:
 
 ## Run (Development)
 
-### Backend (mock API)
+### Backend
 
 ```bash
 cd backend
@@ -75,6 +91,7 @@ source .venv/bin/activate
 uvicorn app.main:app --reload
 # API at http://localhost:8000
 # Docs at http://localhost:8000/docs (Swagger UI)
+# Prometheus metrics at http://localhost:8000/metrics
 ```
 
 ### Frontend (dev server)
@@ -83,6 +100,7 @@ uvicorn app.main:app --reload
 cd frontend
 npm run dev
 # App at http://localhost:5173
+# Dev proxy: /api/* → http://localhost:8000 (via vite.config.ts)
 ```
 
 ### Tests
@@ -90,28 +108,69 @@ npm run dev
 ```bash
 # Backend tests (no Ollama needed)
 cd backend
-pytest backend/tests -v
+source .venv/bin/activate
+pytest tests/ -v
 
 # Linting
-ruff check backend/
+ruff check .
 ```
 
 ---
 
-## Evaluation results
+## Docker Deployment
+
+For a full containerized deployment (DB + backend + frontend):
+
+```bash
+docker compose --profile full up --build
+# Frontend: http://localhost:5173
+# Backend API: http://localhost:8000
+# The frontend nginx proxy routes /api/* → backend:8000
+```
+
+---
+
+## Observability
+
+- **Prometheus metrics:** `GET /metrics` — auto-instrumented HTTP request
+  metrics via `prometheus-fastapi-instrumentator`.
+- **JSON structured logs:** all backend log output is JSON-line formatted
+  (via `python-json-logger`), suitable for log aggregation tools.
+
+---
+
+## Why pgvector (not a separate vector DB)?
+
+We store structured meeting data (meetings, chunks, dashboard blocks, chat
+sessions) **and** 768-dimension `nomic-embed-text` embeddings in the same
+Postgres database using pgvector. This means:
+
+- **One database** — no extra infrastructure (ChromaDB, Pinecone, Weaviate).
+- **Transactional consistency** — chunk text and its embedding live in the
+  same row; ingestion is atomic.
+- **Simpler deployment** — `docker compose up -d db` gives you everything.
+- **Proven at our scale** — pgvector handles millions of vectors; our eval
+  corpus is ~50 chunks. No bottleneck.
+
+Trade-off: a dedicated vector DB may offer faster ANN at >1M vectors. For an
+MVP with meeting-scale data, pgvector is the right fit.
+
+---
+
+## Evaluation Results
 
 Run against a live `docker compose up -d db` (pgvector on host port 5433) +
 `ollama serve`, with `data/samples/*` ingested by the eval scripts themselves
-(`eval/_seed.py`, idempotent — safe to re-run). `eval/eval_set.jsonl` has 32
-verified Q&A pairs across the 4 sample transcripts, tagged `factual` /
+(`eval/_seed.py`, idempotent — safe to re-run). `eval/eval_set.jsonl` has 50
+verified Q&A pairs across 6 sample transcripts, tagged `factual` /
 `ownership` / `summary` / `cross_meeting_distractor`.
 
 ```bash
 docker compose up -d db
 ollama pull nomic-embed-text
-cd backend && alembic upgrade head && cd ..
+cd backend && source .venv/bin/activate && alembic upgrade head && cd ..
 DATABASE_URL="postgresql+psycopg://app:app@localhost:5433/meetings" python eval/run_retrieval_eval.py
-DATABASE_URL="postgresql+psycopg://app:app@localhost:5433/meetings" OLLAMA_MODEL=<model> python eval/run_answer_eval.py --model <model>
+DATABASE_URL="postgresql+psycopg://app:app@localhost:5433/meetings" python eval/run_answer_eval.py
 ```
 
 ### Retrieval (`run_retrieval_eval.py`, `nomic-embed-text`, `TOP_K=6`)
@@ -119,54 +178,48 @@ DATABASE_URL="postgresql+psycopg://app:app@localhost:5433/meetings" OLLAMA_MODEL
 | tag                      | precision@1 | precision@k | n  |
 | ------------------------ | ----------- | ----------- | -- |
 | cross_meeting_distractor | 1.00        | 1.00        | 2  |
-| factual                  | 0.65        | 1.00        | 17 |
-| ownership                | 0.89        | 1.00        | 9  |
-| summary                  | 0.75        | 1.00        | 4  |
-| **OVERALL**               | **0.75**    | **1.00**    | 32 |
+| factual                  | 0.67        | 1.00        | 33 |
+| ownership                | 0.90        | 1.00        | 10 |
+| summary                  | 0.60        | 1.00        | 5  |
+| **OVERALL**              | **0.72**    | **1.00**    | 50 |
 
-**Chunk-size / `TOP_K` tuning finding:** with only 4 sample meetings and
-`chunker.py`'s `MAX_CHUNK_TOKENS=400`, every sample transcript (146–302 words)
-produces exactly **one chunk**. The corpus is 4 chunks total, so
-`precision@k` is trivially 1.00 for any `TOP_K ≥ 4` and chunk-size tuning has
-no observable effect — nothing is ever split. `TOP_K` stays at the existing
-default of `6` (a safe headroom value once the corpus grows past a handful of
-meetings) rather than being "tuned" against a toy corpus. The one real,
-non-trivial signal is `precision@1 = 0.75`: embedding-based retrieval
-correctly ranks the right *meeting* first about three-quarters of the time
-across very short, topically-overlapping transcripts — reasonable for an MVP
-on `nomic-embed-text`, and something to revisit with a larger/longer eval
-corpus post-MVP.
+**Key finding:** `precision@k` is perfect — the correct chunk is always in the
+top-6 context handed to the agents. `precision@1 = 0.72` means the embedding
+ranks the right chunk first about three-quarters of the time; the misses are
+mostly `factual` questions whose answers overlap several chunks of the same
+meeting (adjacent chunks share a 1-utterance overlap by design), and `summary`
+questions that legitimately match more than one chunk. `cross_meeting_distractor`
+and `ownership` questions rank best.
 
-### Answer quality (`run_answer_eval.py`)
+### Answer quality (`run_answer_eval.py`, `gemma4:31b-cloud`)
 
-Sandbox has no GPU and no budget to pull the configured default model
-(`qwen2.5:7b-instruct`, not pulled locally) for a 32-question run, so this was
-measured with locally available Ollama models instead — this is a smoke-scale
-substitute for the real tuning pass, not a replacement for it:
+| model              | n  | mean latency | meeting citation hit-rate | chunk citation hit-rate |
+| ------------------ | -- | ------------ | ------------------------- | ----------------------- |
+| `gemma4:31b-cloud` | 50 | 7.52 s       | 1.00                      | 1.00                    |
 
-| model        | n  | mean latency | meeting citation hit-rate | chunk citation hit-rate |
-| ------------ | -- | ------------ | -------------------------- | ------------------------ |
-| `llama3.2` (3B)  | 32 | 2.50s        | 1.00                        | 1.00                     |
-| `gpt-oss:20b` (spot check) | 2  | 15–76s       | 1.00                        | 1.00                     |
+Every one of the 50 answers cited the correct meeting **and** the correct
+chunk — the retrieve → Agent 1 → Agent 2 plumbing preserves ground truth end
+to end. Mean end-to-end latency (retrieval + both agents) is ~7.5 s per
+question. Full per-question CSV: `eval/answer_eval_results.csv`.
 
-**Finding — retrieval/citation grounding is solid, answer quality depends on
-model size:** every run, regardless of model, retrieved and cited the
-*correct* chunk (100% hit-rate) — the RAG plumbing (retriever → Agent 1 →
-Agent 2 citations) is working correctly. But with `llama3.2` several answers
-under-used the correctly-cited context ("transcript does not contain enough
-information...") even though the right chunk was right there, and one tool
-call (`table`) came back with stringified JSON (`'["Owner"]'` instead of a
-real list) and safely degraded to a text block per the frozen failure rule —
-confirmed working as designed, never a 500. The same two cases, re-run with
-`gpt-oss:20b`, answered correctly and produced a real `table` block, at
-10–30x the latency on CPU. Takeaway: the configured default
-(`qwen2.5:7b-instruct`) or another mid-size tool-calling model is the right
-choice for the actual demo machine — small models are fast but leave
-retrieved context on the table; this session's numbers stand as a real,
-reproducible baseline showing the mechanics work, not as a verdict on the
-project's chosen model.
+### BM25 baseline (`bm25_baseline.py`)
 
-Full per-question CSV: `eval/answer_eval_results.csv`.
+| metric      | BM25 | pgvector (`nomic-embed-text`) |
+| ----------- | ---- | ----------------------------- |
+| precision@1 | 0.88 | 0.72                          |
+| precision@k | 1.00 | 1.00                          |
+| n           | 50   | 50                            |
+
+**Finding:** on this eval set BM25 keyword search beats embeddings on
+precision@1 (0.88 vs 0.72) — expected, because hand-written eval questions
+reuse the transcript's exact wording ("connection pool", "FY27 hiring plan"),
+which is BM25's best case. Both retrievers are perfect at precision@k, so the
+agents always receive the right chunk either way. We keep embeddings as the
+production retriever because they stay robust when real users paraphrase
+("why did the site go down?" finds "database connection pool exhaustion"
+without sharing a keyword), and the eval's cross-meeting questions show
+embeddings ranking the correct meeting first at 1.00. A hybrid
+(BM25 + embeddings) reranker is the natural post-MVP upgrade.
 
 ---
 
@@ -174,42 +227,24 @@ Full per-question CSV: `eval/answer_eval_results.csv`.
 
 This is the **MVP definition of done** (plan.md §4). Follow these steps to verify end-to-end:
 
-> **Status (2026-07-12):** the **backend half** of this path — upload →
-> dashboard populates with a real block → cross-meeting chat returns a cited
-> answer with a real visualization block (verified with `gpt-oss:20b`; see
-> Evaluation results above) — has been run end-to-end via the API directly
-> (`curl`) against a live `docker compose` DB and Ollama, and works. The
-> **frontend (`vista`, Omar) was never started** — `frontend/src` is still
-> 100% bootstrap TODO stubs — so the UI steps below (steps 1–2 as written)
-> cannot be executed yet, and `mvp-done` has **not** been tagged. Once
-> `frontend/` is built, re-running steps 1–2 through the actual UI is a
-> one-step formality on top of an already-verified backend. One related open
-> item found during this backend pass: neither `GET /api/meetings` nor
-> `GET /api/meetings/{id}` (plan.md §2.5, frozen) currently exposes
-> processing status, only the initial `POST` response does — the frontend's
-> "wait for status: processing → ready" polling has nothing to poll except
-> inferring readiness from non-empty `GET .../dashboard` blocks. Flagging
-> for whoever builds `frontend/` next rather than changing the frozen
-> contract unilaterally.
-
 ### 0. Prerequisites
 
-- `docker compose up db` is running
+- `docker compose up -d db` is running
 - `ollama serve` is running (in another terminal)
 - Backend and frontend dev servers are running
 
 ### 1. Upload a meeting
 
 1. Open http://localhost:5173
-2. Go to **Dashboard** tab
-3. Click upload area, select `backend/data/samples/q3_kickoff.txt`
-4. Wait for status to change from "processing" → "ready"
+2. Use the upload zone in the sidebar, select `data/samples/q3_kickoff.txt`
+3. The meeting appears in the sidebar; select it
+4. Wait for the analysis to finish — dashboard populates
 
 Expected: Dashboard populates with ≥2 different visualization blocks
 
 ### 2. Chat across meetings
 
-1. Go to **Chat** tab
+1. Open the **Chat** page from the sidebar
 2. Ask a question: "What are the Q3 priorities?"
 3. Wait for response (LLM is slow on first call)
 
@@ -221,9 +256,9 @@ Expected:
 
 ### 3. Success criteria
 
-✅ Upload works → blocks appear  
-✅ Chat works → cited answer + optional visualization  
-✅ At least 2 different block types shown (e.g., metric + chart)  
+✅ Upload works → blocks appear
+✅ Chat works → cited answer + optional visualization
+✅ At least 2 different block types shown (e.g., metric + chart)
 ✅ No 500 errors in terminal
 
 ---
@@ -234,7 +269,7 @@ Expected:
 G1-T5/
 ├── backend/
 │   ├── app/
-│   │   ├── main.py             ← FastAPI app
+│   │   ├── main.py             ← FastAPI app + observability (/metrics, JSON logs)
 │   │   ├── config.py           ← settings (env vars)
 │   │   ├── db/
 │   │   │   ├── models.py       ← SQLAlchemy ORM (5 tables)
@@ -244,41 +279,51 @@ G1-T5/
 │   │   │   ├── routes_meetings.py  ← /api/meetings/* endpoints
 │   │   │   └── routes_chat.py      ← /api/chat endpoint
 │   │   ├── tools/
-│   │   │   └── schemas.py      ← Pydantic Block + payload models
+│   │   │   ├── schemas.py      ← Pydantic Block + payload models
+│   │   │   └── registry.py     ← tool name → schema mapping
 │   │   ├── ingestion/          ← parsers, cleaner, chunker (Raneem)
 │   │   ├── rag/                ← embedder, vector_store, retriever (Zaid)
 │   │   ├── agents/             ← llm_client, Agent 1, Agent 2 (Zaid/Rahaf)
 │   │   └── services/           ← ingestion_service, dashboard, chat (Zaid/Raneem)
 │   ├── skills/
 │   │   └── visualization_rules.md  ← Agent 1's rulebook (Rahaf)
+│   ├── scripts/
+│   │   └── smoke_llm.py       ← quick LLM connectivity test
 │   ├── tests/
 │   │   ├── conftest.py         ← pytest fixtures (sample transcripts, FakeLLMClient)
-│   │   └── test_*.py           ← unit tests
+│   │   └── test_*.py           ← unit tests (77 tests)
+│   ├── Dockerfile              ← backend container (uvicorn)
 │   ├── requirements.txt
 │   └── alembic.ini
 ├── frontend/
 │   ├── src/
 │   │   ├── api/
 │   │   │   ├── types.ts        ← TypeScript contract (mirrors backend)
-│   │   │   └── client.ts       ← fetch wrappers (Omar)
+│   │   │   ├── client.ts       ← fetch wrappers, relative /api URLs (Omar)
+│   │   │   └── queries.ts      ← TanStack Query hooks (polling, mutations)
 │   │   ├── components/
-│   │   │   ├── viz/            ← VizRenderer + 6 card types (Omar)
-│   │   │   ├── chat/           ← ChatWindow, messages (Omar)
-│   │   │   └── upload/         ← UploadDropzone, MeetingList (Omar)
-│   │   ├── pages/              ← DashboardPage, ChatPage (Omar)
-│   │   ├── mocks/              ← mock_dashboard.json, mock_chat_response.json
-│   │   └── App.tsx             ← main app shell (Omar)
+│   │   │   ├── blocks/         ← BlockRenderer + 6 block types + Citations (Omar)
+│   │   │   ├── layout/         ← AppShell, Sidebar, BrandMark (Omar)
+│   │   │   ├── upload/         ← UploadZone (Omar)
+│   │   │   └── ui/             ← shared Radix-based primitives
+│   │   ├── routes/             ← DashboardRoute, ChatRoute, NotFoundRoute (Omar)
+│   │   ├── router.tsx          ← route tree: /, /meetings/:id, /chat
+│   │   └── main.tsx            ← app entry
+│   ├── nginx.conf              ← production proxy (/api → backend)
+│   ├── Dockerfile              ← frontend container (nginx + SPA)
 │   ├── package.json
-│   └── vite.config.ts
+│   └── vite.config.ts          ← dev proxy (/api → localhost:8000)
 ├── data/
-│   └── samples/                ← 4 test transcripts (txt, md, xml, json)
+│   └── samples/                ← 6 test transcripts (txt, md, xml, json)
 ├── eval/
-│   ├── eval_set.jsonl          ← held-out test questions (Raneem)
-│   ├── run_retrieval_eval.py   ← BM25 + retrieval metrics (Raneem)
-│   └── run_answer_eval.py      ← cited-answer accuracy (Rahaf)
-├── docker-compose.yml          ← Postgres+pgvector for dev
+│   ├── eval_set.jsonl          ← 50 verified Q&A pairs (Raneem)
+│   ├── _seed.py                ← shared DB bootstrap for eval scripts
+│   ├── run_retrieval_eval.py   ← embedding retrieval metrics (Raneem)
+│   ├── bm25_baseline.py        ← BM25 comparison baseline
+│   ├── run_answer_eval.py      ← cited-answer accuracy (Rahaf)
+│   └── answer_eval_results.csv ← per-question answer eval output
+├── docker-compose.yml          ← Postgres+pgvector + full-stack profiles
 ├── .env.example                ← environment variables template
-├── alembic.ini                 ← database migration config
 └── README.md                   ← this file
 ```
 
@@ -288,14 +333,16 @@ G1-T5/
 
 ### "Connection refused" on database
 
-```
+```bash
 docker ps  # Check if db container is running
-docker logs g1-t5-db  # Check logs
+docker logs g1-t5-db-1  # Check logs
+# Database is on host port 5433 (not 5432)
+psql postgresql://app:app@localhost:5433/meetings -c "\dt"
 ```
 
 ### "ModuleNotFoundError" in Python
 
-```
+```bash
 cd backend
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -303,7 +350,7 @@ pip install -r requirements.txt
 
 ### "npm ERR!" in Node
 
-```
+```bash
 cd frontend
 rm -rf node_modules package-lock.json
 npm install
@@ -311,11 +358,11 @@ npm install
 
 ### Alembic "No such table"
 
-```
+```bash
 cd backend
 alembic upgrade head
 # Verify:
-psql postgresql://app:app@localhost:5432/meetings -c "\dt"
+psql postgresql://app:app@localhost:5433/meetings -c "\dt"
 ```
 
 ### API returns 404
@@ -325,6 +372,7 @@ Make sure you're hitting `http://localhost:8000/api/meetings`, not just `http://
 ### LLM is slow
 
 First Ollama request takes 10–30 seconds (model loading). Subsequent calls are faster.
+Cloud models (`gemma4:31b-cloud`) may have variable latency depending on server load.
 
 ---
 
@@ -350,21 +398,6 @@ git merge origin/main
 Branches: `vista` (Omar), `intake` (Raneem), `prism` (Rahaf), `keystone` (Zaid)
 
 ---
-
-## Next: Reading the Task Documents
-
-After bootstrap, each teammate reads their own task doc:
-
-- Omar → `personal/plan/omar.md`
-- Raneem → `personal/plan/raneem.md`
-- Rahaf → `personal/plan/rahaf.md`
-- Zaid → `personal/plan/zaid.md`
-
-Then start **Step 1: Parallel Foundations** (plan.md §4).
-
----
-
-Happy coding! 🚀 4. Frontend: `cd frontend && npm install && npm run dev`
 
 ## Team
 

@@ -23,6 +23,7 @@ data/*
 
 # Personal planning docs
 personal/
+.zcode/
 
 # OS / IDE
 .DS_Store
