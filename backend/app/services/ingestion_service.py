@@ -17,6 +17,9 @@ Depends on: ingestion/*, rag/embedder.py, rag/vector_store.py, db/*
 Owners: ranoomalkaabneh-ui + HyperPacket
 """
 
+import re
+from pathlib import Path
+
 from sqlalchemy.orm import Session
 
 from app.db.database import get_session
@@ -28,6 +31,21 @@ from app.rag import embedder, vector_store
 # Initial processing status stored in Meeting.meta (no dedicated column in the
 # frozen schema); the dashboard service flips it to "ready" when analysis finishes.
 STATUS_PROCESSING: str = "processing"
+
+# Parsers fall back to this when the file carries no explicit title.
+FALLBACK_TITLE: str = "Untitled Transcript"
+
+
+def _title_from_filename(filename: str) -> str:
+    """Derive a human-readable title from an uploaded filename.
+
+    "atlas_launch-review.txt" -> "Atlas Launch Review". Words that already
+    contain capitals (e.g. "FY27") are kept as-is.
+    """
+    stem = re.sub(r"[_\-]+", " ", Path(filename).stem).strip()
+    if not stem:
+        return FALLBACK_TITLE
+    return " ".join(w.capitalize() if w.islower() else w for w in stem.split())
 
 
 def _persist_meeting(
@@ -45,8 +63,9 @@ def _persist_meeting(
     Returns:
         The new meeting id.
     """
+    title = parsed.title if parsed.title and parsed.title != FALLBACK_TITLE else _title_from_filename(filename)
     meeting = Meeting(
-        title=parsed.title,
+        title=title,
         source_filename=filename,
         file_format=parsed.source_format,
         raw_transcript=raw,

@@ -24,6 +24,7 @@ Owner: HyperPacket
 """
 
 import json
+import time
 from dataclasses import dataclass
 from typing import Any
 
@@ -76,6 +77,32 @@ class LLMClient:
         self._model = model or settings.ollama_model
         self._client = ollama.Client(host=host or settings.ollama_host)
 
+    def _chat(self, **kwargs: Any) -> Any:
+        """Call Ollama chat, retrying once on a transient server-side (5xx) error.
+
+        Args:
+            kwargs: Passed through to ollama.Client.chat (messages, tools, format).
+
+        Returns:
+            The Ollama chat response.
+
+        Raises:
+            ollama.ResponseError: On client errors, or if the retry also fails.
+        """
+        # Low temperature: tool-calling must be consistent, not creative —
+        # at default temperature the model sometimes answers in prose instead
+        # of calling tools.
+        kwargs.setdefault("options", {"temperature": 0.2})
+        try:
+            return self._client.chat(model=self._model, **kwargs)
+        except ollama.ResponseError as exc:
+            # ponytail: one retry on 5xx only — the cloud endpoint 500s
+            # intermittently; anything smarter (backoff, jitter) can wait.
+            if getattr(exc, "status_code", 0) < 500:
+                raise
+            time.sleep(2)
+            return self._client.chat(model=self._model, **kwargs)
+
     def chat_with_tools(
         self, system: str, messages: list[dict[str, str]], tools: list[dict[str, Any]]
     ) -> list[ToolCall]:
@@ -93,9 +120,7 @@ class LLMClient:
             LLMResponseError: If Ollama returns an error.
         """
         try:
-            response = self._client.chat(
-                model=self._model, messages=_build_messages(system, messages), tools=tools
-            )
+            response = self._chat(messages=_build_messages(system, messages), tools=tools)
         except ollama.ResponseError as exc:
             raise LLMResponseError(f"Ollama chat (tools) failed: {exc}") from exc
 
@@ -120,10 +145,8 @@ class LLMClient:
             LLMResponseError: If Ollama errors or the reply is not valid JSON.
         """
         try:
-            response = self._client.chat(
-                model=self._model,
-                messages=_build_messages(system, messages),
-                format=schema or "json",
+            response = self._chat(
+                messages=_build_messages(system, messages), format=schema or "json"
             )
         except ollama.ResponseError as exc:
             raise LLMResponseError(f"Ollama chat (json) failed: {exc}") from exc
@@ -147,9 +170,7 @@ class LLMClient:
             LLMResponseError: If Ollama returns an error.
         """
         try:
-            response = self._client.chat(
-                model=self._model, messages=_build_messages(system, messages)
-            )
+            response = self._chat(messages=_build_messages(system, messages))
         except ollama.ResponseError as exc:
             raise LLMResponseError(f"Ollama chat (text) failed: {exc}") from exc
         return response.message.content or ""

@@ -1,39 +1,3 @@
-{"question":"Who finished the user authentication module?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
-{"question":"Who was responsible for reviewing the authentication PR?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
-{"question":"When is the deployment scheduled?","meeting_id":0,"chunk_id":0,"notes":"factual"}
-{"question":"What issue was Charlie working on?","meeting_id":0,"chunk_id":0,"notes":"factual"}
-{"question":"When is the team security meeting?","meeting_id":0,"chunk_id":0,"notes":"factual"}
-{"question":"Who worked on the database migration scripts?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
-{"question":"What should everyone do before deployment?","meeting_id":0,"chunk_id":0,"notes":"summary"}
-{"question":"Were there any blockers reported during the standup?","meeting_id":0,"chunk_id":0,"notes":"summary"}
-
-{"question":"What are the three product priorities?","meeting_id":0,"chunk_id":0,"notes":"summary"}
-{"question":"What is the company's current NPS score?","meeting_id":0,"chunk_id":0,"notes":"factual"}
-{"question":"How much has market share increased?","meeting_id":0,"chunk_id":0,"notes":"factual"}
-{"question":"How many engineers are needed for the MVP?","meeting_id":0,"chunk_id":0,"notes":"factual"}
-{"question":"How long is the MVP expected to take?","meeting_id":0,"chunk_id":0,"notes":"factual"}
-{"question":"How is the budget allocated?","meeting_id":0,"chunk_id":0,"notes":"factual"}
-{"question":"Who said mobile support is critical?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
-{"question":"Why does the team need to move fast?","meeting_id":0,"chunk_id":0,"notes":"summary"}
-
-{"question":"What are the three main Q3 goals?","meeting_id":0,"chunk_id":0,"notes":"summary"}
-{"question":"What API response time is the team targeting?","meeting_id":0,"chunk_id":0,"notes":"factual"}
-{"question":"Who will handle the infrastructure work?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
-{"question":"How much of the backend team will be allocated?","meeting_id":0,"chunk_id":0,"notes":"factual"}
-{"question":"When is the first project checkpoint?","meeting_id":0,"chunk_id":0,"notes":"factual"}
-{"question":"What dependency makes API optimization risky?","meeting_id":0,"chunk_id":0,"notes":"summary"}
-{"question":"Who estimated three weeks for the dashboard components?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
-
-{"question":"Who owns Objective 1: API Performance?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
-{"question":"What is the API latency reduction target?","meeting_id":0,"chunk_id":0,"notes":"factual"}
-{"question":"Who is responsible for the dashboard redesign?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
-{"question":"Who is responsible for infrastructure hardening?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
-{"question":"When is the executive summary due?","meeting_id":0,"chunk_id":0,"notes":"factual"}
-{"question":"What are the action items assigned to Alex?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
-{"question":"What are the action items assigned to Charlie?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
-{"question":"What are the action items assigned to Dana?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
-{"question":"What are the action items assigned to Erin?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
-{"question":"What are the action items assigned to Frank?","meeting_id":0,"chunk_id":0,"notes":"ownership"}
 {"question": "What is the target for API response time improvement discussed in the Q3 kickoff call?", "source_file": "q3_kickoff.txt", "chunk_index": 0, "notes": "factual — baseline 500ms to target 300ms, a 40% improvement (Speaker 1)"}
 {"question": "What date is the first checkpoint review mentioned in the Q3 kickoff meeting?", "source_file": "q3_kickoff.txt", "chunk_index": 0, "notes": "factual — July 15th (Speaker 1)"}
 {"question": "Who is handling infrastructure work discussed in the Q3 kickoff call?", "source_file": "q3_kickoff.txt", "chunk_index": 0, "notes": "ownership — Speaker 3 says 'I'll handle infrastructure'"}
@@ -66,3 +30,21 @@
 {"question": "How is budget allocated across core features, infrastructure, and R&D in the Product Strategy Sync?", "source_file": "product_strategy.xml", "chunk_index": 0, "notes": "factual — 50% core features, 30% infrastructure, 20% R&D"}
 {"question": "Who led the Product Strategy Sync meeting?", "source_file": "product_strategy.xml", "chunk_index": 0, "notes": "ownership — Sarah"}
 {"question": "How many competitors are mentioned as launching similar features in the Product Strategy Sync?", "source_file": "product_strategy.xml", "chunk_index": 0, "notes": "factual — two main competitors"}
+{"question": "How many signups did Atlas 2.0 get in the first week?", "source_file": "product_launch_retro.txt", "chunk_index": 0, "notes": "factual — twelve thousand four hundred signups (Omar)"}
+{"question": "What was the free-to-paid conversion rate for the Atlas 2.0 launch?", "source_file": "product_launch_retro.txt", "chunk_index": 0, "notes": "factual — 3.8% against a 3% target (Omar)"}
+{"question": "What caused the launch day outage on July second?", "source_file": "product_launch_retro.txt", "chunk_index": 1, "notes": "factual — database connection pool exhaustion; pool was configured for 100 connections but launch spike was ~6x normal (Khalid)"}
+{"question": "How long was the Atlas 2.0 launch day outage?", "source_file": "product_launch_retro.txt", "chunk_index": 1, "notes": "factual — forty-seven minutes starting at 9:14am (Khalid)"}
+{"question": "Why didn't the load tests catch the launch day spike?", "source_file": "product_launch_retro.txt", "chunk_index": 1, "notes": "factual — load tests simulated 3x normal traffic (based on Atlas 1.0), but nobody updated the assumption after marketing doubled the campaign budget (Khalid)"}
+{"question": "What is the total marketing spend for the Atlas 2.0 launch campaign?", "source_file": "product_launch_retro.txt", "chunk_index": 1, "notes": "factual — eighty-five thousand dollars total, 40% social / 35% search / 25% partner (Sara)"}
+{"question": "Which marketing channel had the highest conversion rate?", "source_file": "product_launch_retro.txt", "chunk_index": 2, "notes": "factual — partnerships at 6.2% conversion vs 3.1% social and 2.9% search (Sara)"}
+{"question": "How many support tickets were received in the first week after Atlas 2.0 launch?", "source_file": "product_launch_retro.txt", "chunk_index": 2, "notes": "factual — one thousand two hundred forty tickets, about triple normal (Lina)"}
+{"question": "Who is responsible for the Android stability sprint, and what is the crash rate target?", "source_file": "product_launch_retro.txt", "chunk_index": 3, "notes": "ownership — Omar's team, two-week sprint starting July 21st, target under 1% crash rate, with Rania from Khalid's team supporting"}
+{"question": "By what date must Khalid deliver database connection autoscaling to staging?", "source_file": "product_launch_retro.txt", "chunk_index": 1, "notes": "factual — August fifteenth (Khalid)"}
+{"question": "What is the FY26 revenue that closed, and what is the FY27 revenue target?", "source_file": "fy27_budget_review.md", "chunk_index": 0, "notes": "factual — FY26 closed at $4.2M; FY27 target is $5.5M, 31% growth (Tarek)"}
+{"question": "How is the FY27 operating budget split across departments?", "source_file": "fy27_budget_review.md", "chunk_index": 0, "notes": "factual — 45% engineering, 20% marketing, 15% ops+success, 12% R&D, 8% reserve (Nadia)"}
+{"question": "How many total roles are in the FY27 hiring plan?", "source_file": "fy27_budget_review.md", "chunk_index": 1, "notes": "factual — nine roles: 6 engineers (3 backend, 2 platform, 1 mobile), 2 product designers, 1 product manager (Sami)"}
+{"question": "Why are the platform engineer hires sequenced first in the FY27 plan?", "source_file": "fy27_budget_review.md", "chunk_index": 1, "notes": "factual — they unblock the reliability roadmap (Sami); tiering dependency reinforced later"}
+{"question": "What is the current monthly cloud spend and the proposed FY27 cap?", "source_file": "fy27_budget_review.md", "chunk_index": 2, "notes": "factual — currently $22K/month, cap proposed at $26K/month, contingent on storage tiering by June (Nadia)"}
+{"question": "What happens if backfills are needed during FY27?", "source_file": "fy27_budget_review.md", "chunk_index": 1, "notes": "factual — backfills take priority over the mobile engineer hire; reserve is not to be used for routine backfills (Nadia's flag + Maya's ruling)"}
+{"question": "What is the total FY27 software and tooling budget, and what are the two notable changes?", "source_file": "fy27_budget_review.md", "chunk_index": 2, "notes": "factual — $140K total; adding an observability platform at $18K/year (nets $6K new spend), consolidating design tools saves $9K/year (Nadia)"}
+{"question": "What decisions did Maya read back at the end of the FY27 budget review?", "source_file": "fy27_budget_review.md", "chunk_index": 3, "notes": "summary — five decisions: $5.5M target, 45/20/15/12/8 split, nine-role hiring plan platform-first, $26K cloud cap + observability approved, Q1 internal travel freeze with customer-facing exempt (Maya)"}

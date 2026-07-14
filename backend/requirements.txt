@@ -7,6 +7,8 @@ pgvector
 pydantic
 pydantic-settings
 python-multipart
+prometheus-fastapi-instrumentator
+python-json-logger
 ollama
 httpx
 pytest

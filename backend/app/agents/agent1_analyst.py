@@ -22,19 +22,24 @@ Owner: HyperPacket
 """
 
 import json
+import logging
 from typing import Any, Literal
 
 from app.agents import skill_loader
-from app.agents.llm_client import LLMClient, ToolCall
+from app.agents.llm_client import LLMClient, LLMResponseError, ToolCall
 from app.rag.retriever import RetrievedChunk
 from app.tools import builders, registry
 from app.tools.builders import ToolValidationError
+
+logger = logging.getLogger(__name__)
 
 # Instructions appended to the retrieved context, per mode.
 DASHBOARD_INSTRUCTION: str = (
     "Auto-analyze this meeting. Call visualization tools to surface the most "
     "important metrics, distributions, action items, and structure you find in "
-    "the transcript context above. Ground every tool call in that context."
+    "the transcript context above. Make 3-5 tool calls in this single response, "
+    "each a different visualization of a different aspect (e.g. one metric, one "
+    "chart, one table). Ground every tool call in that context."
 )
 CHAT_INSTRUCTION: str = (
     "Answer the user's question using only the transcript context above. Call "
@@ -102,9 +107,11 @@ def _degraded_text_block(call: ToolCall, error: Exception, citations: list[dict[
     Returns:
         A validated text Block describing the degraded result.
     """
+    # The raw validation error is developer noise — keep it in the log, not the card.
+    logger.warning("Tool call %r failed validation twice: %s", call.name, error)
     markdown = (
-        f"_Could not render a `{call.name}` visualization for this content "
-        f"(validation error: {error})._"
+        f"_A {call.name} visualization couldn't be generated for this meeting. "
+        "Use the refresh button to re-run the analysis._"
     )
     return builders.build_block("text", {"markdown": markdown}, citations=citations)
 
@@ -144,7 +151,13 @@ def _build_block_with_retry(
                 ),
             },
         ]
-        corrected = _first_call_named(client.chat_with_tools(system, retry_messages, tools), call.name)
+        try:
+            retry_calls = client.chat_with_tools(system, retry_messages, tools)
+        except LLMResponseError:
+            # The correction turn itself failed (e.g. transient Ollama error):
+            # degrade rather than crash the whole analysis.
+            return _degraded_text_block(call, first_error, citations)
+        corrected = _first_call_named(retry_calls, call.name)
         if corrected is not None:
             try:
                 return builders.build_block(corrected.name, corrected.arguments, citations=citations)
@@ -195,6 +208,17 @@ def analyze(
     citations = _citations_from_chunks(chunks)
 
     calls = client.chat_with_tools(system, messages, tools)
+    if not calls and mode == "dashboard":
+        # ponytail: one retry — the model occasionally answers in prose instead
+        # of calling tools, which would leave a "ready" dashboard with 0 blocks.
+        retry_messages = [
+            *messages,
+            {
+                "role": "user",
+                "content": "You responded without tool calls. Call the visualization tools now.",
+            },
+        ]
+        calls = client.chat_with_tools(system, retry_messages, tools)
     return [
         _build_block_with_retry(client, system, messages, tools, call, citations)
         for call in calls

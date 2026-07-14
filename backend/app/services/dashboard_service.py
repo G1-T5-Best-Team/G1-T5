@@ -23,10 +23,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agents import agent1_analyst, agent2_narrator
-from app.agents.llm_client import LLMClient
+from app.agents.llm_client import LLMClient, LLMResponseError
 from app.db.database import get_session
 from app.db.models import Chunk, DashboardBlock, Meeting
 from app.rag.retriever import RetrievedChunk
+from app.tools import builders
 
 STATUS_READY: str = "ready"
 # How many of the meeting's own chunks feed dashboard auto-analysis (MVP cap).
@@ -134,5 +135,19 @@ def generate_dashboard(
         count = _run(owned_session, meeting_id, client)
         owned_session.commit()
         return count
+    except LLMResponseError as exc:
+        # ponytail: the LLM died mid-analysis (e.g. transient cloud 500s).
+        # Resolve the dashboard with an explanatory text block instead of
+        # leaving the meeting stuck on "processing" forever.
+        owned_session.rollback()
+        note = builders.build_block(
+            "text",
+            {"markdown": f"_Auto-analysis failed ({exc}). Use the refresh button to retry._"},
+            citations=[],
+        )
+        _persist_blocks(owned_session, meeting_id, [note])
+        _mark_ready(owned_session, meeting_id)
+        owned_session.commit()
+        return 1
     finally:
         generator.close()
