@@ -1,36 +1,36 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Sparkles, Send, Trash2 } from 'lucide-react'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
-import { toast } from 'sonner'
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Sparkles, Send, Trash2 } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import { toast } from 'sonner';
 
-import { Button } from '@/components/ui/button'
-import { BlockRenderer } from '@/components/blocks/BlockRenderer'
-import { Citations } from '@/components/blocks/Citations'
-import { cn } from '@/lib/utils'
-import { useSendChat } from '@/api/queries'
-import type { Block, ChatResponse, Citation } from '@/api/types'
+import { Button } from '@/components/ui/button';
+import { BlockRenderer } from '@/components/blocks/BlockRenderer';
+import { Citations } from '@/components/blocks/Citations';
+import { cn } from '@/lib/utils';
+import { useSendChat } from '@/api/queries';
+import type { Block, ChatResponse, Citation } from '@/api/types';
 
 /* ---------- Types ---------- */
 
 interface ChatMessage {
-  id: string
-  role: 'user' | 'assistant'
-  content: string
-  blocks?: Block[]
-  citations?: Citation[]
-  timestamp: number
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  blocks?: Block[];
+  citations?: Citation[];
+  timestamp: number;
 }
 
 /* ---------- Component ---------- */
 
 export function ChatRoute() {
-  const [messages, setMessages] = useState<ChatMessage[]>([])
-  const [input, setInput] = useState('')
-  const [sessionId, setSessionId] = useState<number | null>(null)
-  const scrollRef = useRef<HTMLDivElement>(null)
-  const [userScrolledUp, setUserScrolledUp] = useState(false)
-  const sendChat = useSendChat()
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState('');
+  const [sessionId, setSessionId] = useState<number | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [userScrolledUp, setUserScrolledUp] = useState(false);
+  const sendChat = useSendChat();
 
   // Auto-scroll to bottom when a new message arrives
   useEffect(() => {
@@ -38,44 +38,44 @@ export function ChatRoute() {
       scrollRef.current?.scrollTo({
         top: scrollRef.current.scrollHeight,
         behavior: 'smooth',
-      })
+      });
     }
-  }, [messages, userScrolledUp])
+  }, [messages, userScrolledUp]);
 
   // Track whether the user has scrolled up (so we don't steal their position)
   const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
-    const el = e.currentTarget
-    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 60
-    setUserScrolledUp(!atBottom)
-  }, [])
+    const el = e.currentTarget;
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+    setUserScrolledUp(!atBottom);
+  }, []);
 
   const scrollToBottom = useCallback(() => {
     scrollRef.current?.scrollTo({
       top: scrollRef.current.scrollHeight,
       behavior: 'smooth',
-    })
-    setUserScrolledUp(false)
-  }, [])
+    });
+    setUserScrolledUp(false);
+  }, []);
 
   // Send a message
   const handleSend = useCallback(() => {
-    const trimmed = input.trim()
-    if (!trimmed || sendChat.isPending) return
+    const trimmed = input.trim();
+    if (!trimmed || sendChat.isPending) return;
 
     const userMsg: ChatMessage = {
       id: crypto.randomUUID(),
       role: 'user',
       content: trimmed,
       timestamp: Date.now(),
-    }
-    setMessages((prev) => [...prev, userMsg])
-    setInput('')
+    };
+    setMessages((prev) => [...prev, userMsg]);
+    setInput('');
 
     sendChat.mutate(
       { session_id: sessionId, message: trimmed },
       {
         onSuccess: (res: ChatResponse) => {
-          setSessionId(res.session_id)
+          setSessionId(res.session_id);
           const assistantMsg: ChatMessage = {
             id: crypto.randomUUID(),
             role: 'assistant',
@@ -83,34 +83,34 @@ export function ChatRoute() {
             blocks: res.blocks.length > 0 ? res.blocks : undefined,
             citations: res.citations.length > 0 ? res.citations : undefined,
             timestamp: Date.now(),
-          }
-          setMessages((prev) => [...prev, assistantMsg])
+          };
+          setMessages((prev) => [...prev, assistantMsg]);
         },
         onError: (err) => {
           toast.error('Chat failed', {
             description: err instanceof Error ? err.message : String(err),
-          })
+          });
         },
       },
-    )
-  }, [input, sendChat, sessionId])
+    );
+  }, [input, sendChat, sessionId]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
       if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault()
-        handleSend()
+        e.preventDefault();
+        handleSend();
       }
     },
     [handleSend],
-  )
+  );
 
   const handleClear = useCallback(() => {
-    setMessages([])
-    setSessionId(null)
-  }, [])
+    setMessages([]);
+    setSessionId(null);
+  }, []);
 
-  const isEmpty = messages.length === 0
+  const isEmpty = messages.length === 0;
 
   return (
     <div className="flex h-full flex-col">
@@ -138,13 +138,13 @@ export function ChatRoute() {
       </header>
 
       {/* Messages area */}
-      <div
-        ref={scrollRef}
-        onScroll={handleScroll}
-        className="relative flex-1 overflow-y-auto"
-      >
+      <div ref={scrollRef} onScroll={handleScroll} className="relative flex-1 overflow-y-auto">
         {isEmpty ? (
-          <EmptyChat onExample={(msg) => { setInput(msg) }} />
+          <EmptyChat
+            onExample={(msg) => {
+              setInput(msg);
+            }}
+          />
         ) : (
           <div className="mx-auto max-w-3xl space-y-6 px-8 py-6">
             {messages.map((msg) => (
@@ -178,9 +178,9 @@ export function ChatRoute() {
               className="flex-1 resize-none bg-transparent text-sm text-ink placeholder:text-ink-faint focus:outline-none"
               style={{ minHeight: '24px', maxHeight: '120px' }}
               onInput={(e) => {
-                const el = e.currentTarget
-                el.style.height = 'auto'
-                el.style.height = Math.min(el.scrollHeight, 120) + 'px'
+                const el = e.currentTarget;
+                el.style.height = 'auto';
+                el.style.height = Math.min(el.scrollHeight, 120) + 'px';
               }}
               disabled={sendChat.isPending}
             />
@@ -200,31 +200,25 @@ export function ChatRoute() {
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 /* ---------- Sub-components ---------- */
 
 function Message({ message }: { message: ChatMessage }) {
-  const isUser = message.role === 'user'
+  const isUser = message.role === 'user';
 
   return (
     <div className={cn('flex gap-3', isUser ? 'justify-end' : 'justify-start')}>
       <div
-        className={cn(
-          isUser
-            ? 'max-w-[80%] rounded-xl bg-accent px-4 py-3 text-canvas'
-            : 'w-full',
-        )}
+        className={cn(isUser ? 'max-w-[80%] rounded-xl bg-accent px-4 py-3 text-canvas' : 'w-full')}
       >
         {/* Text answer — markdown for assistant, plain for user */}
-        <div className={cn('text-sm leading-relaxed', isUser ? '' : 'prose-syn')}>
+        <div className={cn('text-base leading-relaxed', isUser ? '' : 'prose-syn text-base!')}>
           {isUser ? (
             <p>{message.content}</p>
           ) : (
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-              {message.content}
-            </ReactMarkdown>
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
           )}
         </div>
 
@@ -247,7 +241,7 @@ function Message({ message }: { message: ChatMessage }) {
         )}
       </div>
     </div>
-  )
+  );
 }
 
 function ThinkingIndicator() {
@@ -255,14 +249,23 @@ function ThinkingIndicator() {
     <div className="flex gap-3">
       <div className="flex items-center gap-2 py-3">
         <div className="flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full bg-accent" style={{ animation: 'blink 1.4s infinite 0s' }} />
-          <span className="h-2 w-2 rounded-full bg-accent" style={{ animation: 'blink 1.4s infinite 0.2s' }} />
-          <span className="h-2 w-2 rounded-full bg-accent" style={{ animation: 'blink 1.4s infinite 0.4s' }} />
+          <span
+            className="h-2 w-2 rounded-full bg-accent"
+            style={{ animation: 'blink 1.4s infinite 0s' }}
+          />
+          <span
+            className="h-2 w-2 rounded-full bg-accent"
+            style={{ animation: 'blink 1.4s infinite 0.2s' }}
+          />
+          <span
+            className="h-2 w-2 rounded-full bg-accent"
+            style={{ animation: 'blink 1.4s infinite 0.4s' }}
+          />
         </div>
         <span className="text-xs text-ink-faint">Synapse is thinking…</span>
       </div>
     </div>
-  )
+  );
 }
 
 function EmptyChat({ onExample }: { onExample: (msg: string) => void }) {
@@ -270,7 +273,7 @@ function EmptyChat({ onExample }: { onExample: (msg: string) => void }) {
     'What decisions were made in the last meeting?',
     'Who spoke the most across all meetings?',
     'Summarize the key themes from the Q3 kickoff',
-  ]
+  ];
 
   return (
     <div className="flex h-full flex-col items-center justify-center gap-6 px-8">
@@ -278,12 +281,10 @@ function EmptyChat({ onExample }: { onExample: (msg: string) => void }) {
         <Sparkles className="h-7 w-7" />
       </div>
       <div className="text-center">
-        <h2 className="text-lg font-semibold text-ink">
-          Ask anything about your meetings
-        </h2>
+        <h2 className="text-lg font-semibold text-ink">Ask anything about your meetings</h2>
         <p className="mt-2 max-w-md text-sm text-ink-muted">
-          Synapse searches across all uploaded transcripts and answers with
-          grounded insights and citations.
+          Synapse searches across all uploaded transcripts and answers with grounded insights and
+          citations.
         </p>
       </div>
       <div className="flex flex-wrap justify-center gap-2">
@@ -298,5 +299,5 @@ function EmptyChat({ onExample }: { onExample: (msg: string) => void }) {
         ))}
       </div>
     </div>
-  )
+  );
 }
