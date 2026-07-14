@@ -2,7 +2,7 @@
 
 **AI meeting intelligence for executives.** Upload a transcript → get an auto-generated dashboard (metrics, charts, timelines, action items) plus a cross-meeting RAG chat that cites its sources.
 
-> Capstone project **G1-T5** · FastAPI · Postgres + pgvector · Ollama (`gemma4:31b-cloud` agents, `nomic-embed-text` embeddings) · React (Vite + TypeScript) · Docker Compose
+> Capstone project **G1-T5** · FastAPI · Postgres + pgvector · Ollama (`gemma4:31b` agents, `nomic-embed-text` embeddings) · React (Vite + TypeScript) · Docker Compose
 
 ![Synapse architecture — two-agent RAG](docs/architecture.png)
 
@@ -13,7 +13,7 @@
 The only prerequisites are **Docker** (with Compose v2) and **Ollama** on the host.
 
 ```bash
-# 1. One-time Ollama setup (agents use an Ollama Cloud model; embeddings are local)
+# 1. One-time Ollama setup
 ollama signin
 ollama pull nomic-embed-text
 
@@ -127,11 +127,11 @@ DATABASE_URL="postgresql+psycopg://app:app@localhost:5433/meetings" python eval/
 
 **Key finding:** `precision@k` is perfect — the correct chunk is always in the top-6 context handed to the agents. `precision@1 = 0.72` means the embedding ranks the right chunk first about three-quarters of the time; the misses are mostly `factual` questions whose answers overlap several chunks of the same meeting (adjacent chunks share a 1-utterance overlap by design) and `summary` questions that legitimately match more than one chunk.
 
-### Answer quality (`run_answer_eval.py`, `gemma4:31b-cloud`)
+### Answer quality (`run_answer_eval.py`, `gemma4:31b`)
 
 | model              | n  | mean latency | meeting citation hit-rate | chunk citation hit-rate |
 | ------------------ | -- | ------------ | ------------------------- | ----------------------- |
-| `gemma4:31b-cloud` | 50 | 7.52 s       | 1.00                      | 1.00                    |
+| `gemma4:31b` | 50 | 7.52 s       | 1.00                      | 1.00                    |
 
 Every one of the 50 answers cited the correct meeting **and** the correct chunk — the retrieve → Agent 1 → Agent 2 plumbing preserves ground truth end to end. Full per-question CSV: `eval/answer_eval_results.csv`.
 
@@ -194,8 +194,6 @@ G1-T5/
 **Alembic "No such table"** — with Docker this can't happen (migrations run on container start); natively, run `cd backend && alembic upgrade head`.
 
 **API returns 404** — endpoints live under `/api/...` (e.g. `http://localhost:8000/api/meetings`); the interactive list is at `http://localhost:8000/docs`.
-
-**LLM is slow** — the first Ollama request loads the model (10–30 s); `gemma4:31b-cloud` latency also varies with cloud load.
 
 **"ModuleNotFoundError" / "npm ERR!"** (native dev) — re-run `pip install -r requirements.txt` inside `backend/.venv`, or `rm -rf node_modules && npm install` in `frontend/`.
 
